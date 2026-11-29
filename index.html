@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Meteorológiai Központ</title>
+    <title>Small meadow station</title>
     <style>
         :root {
             --bg-color: #0f172a;
@@ -103,7 +103,7 @@
 <body>
 
     <div class="header">
-        <h1>🌦 Helyi Meteorológiai Központ</h1>
+        <h1>🌦 Small meadow station</h1>
         <div class="meta">
             📍 <span id="location-name">Állomás betöltése...</span> · 
             🕒 Frissítve: <span id="obs-time">--:--</span>
@@ -167,6 +167,31 @@
             <div class="card-title">🔆 Napsugárzás</div>
             <div class="card-value"><span id="solar">--</span> W/m²</div>
             <div class="card-sub">Pillanatnyi sugárzás</div>
+        </div>
+        <!-- Napkelte / Napnyugta -->
+        <div class="card">
+            <div class="card-title">🌅 Napkelte / Napnyugta</div>
+            <div class="card-value" style="font-size: 1.6rem;"><span id="sunrise">--:--</span> / <span id="sunset">--:--</span></div>
+            <div class="card-sub">Nappal hossza: <strong id="day-length">--</strong></div>
+        </div>
+        <!-- Holdfázis -->
+        <div class="card">
+            <div class="card-title">🌙 Holdfázis</div>
+            <div class="card-value" style="font-size: 1.5rem;" id="moon-phase">--</div>
+            <div class="card-sub">Megvilágítottság: <strong id="moon-illum">--</strong> %</div>
+        </div>
+                <!-- Napi Min / Max hőmérséklet -->
+        <div class="card">
+            <div class="card-title">📊 Napi Min / Max</div>
+            <div class="card-value" style="font-size: 1.6rem;"><span id="temp-min">--</span> / <span id="temp-max">--</span> °C</div>
+            <div class="card-sub">Hőingás: <strong id="temp-range">--</strong> °C</div>
+        </div>
+
+        <!-- Időjárási állapot / Figyelmeztetés -->
+        <div class="card">
+            <div class="card-title">📋 Kényelmi index</div>
+            <div class="card-value" style="font-size: 1.4rem;" id="comfort-status">--</div>
+            <div class="card-sub" id="comfort-sub">--</div>
         </div>
     </div>
 
@@ -233,6 +258,28 @@
                 document.getElementById('uv-text').innerText = getUvCategory(uvVal);
 
                 document.getElementById('solar').innerText = obs.solarRadiation || 0;
+                                document.getElementById('solar').innerText = obs.solarRadiation || 0;
+                // Kényelmi index és figyelmeztetés számítása
+                let status = "✅ Kellemes";
+                let sub = "Ideális szabadtéri idő";
+                if (m.temp <= 0) {
+                    status = "❄️ Fagyveszély";
+                    sub = "0 °C alatti hőmérséklet";
+                } else if (m.temp >= 30) {
+                    status = "🔥 Hőség";
+                    sub = "Magas hőterhelés";
+                } else if (m.windGust >= 40) {
+                    status = "💨 Erős széllökés";
+                    sub = "Viharos széllökések";
+                } else if (m.precipRate > 0) {
+                    status = "🌧 Csapadékos";
+                    sub = "Jelenleg esik az eső";
+                } else if (m.temp < 10) {
+                    status = "🧥 Hűvös idő";
+                    sub = "Réteges öltözködés ajánlott";
+                }
+                document.getElementById('comfort-status').innerText = status;
+                document.getElementById('comfort-sub').innerText = sub;
 
             } catch (err) {
                 errorBox.innerText = "⚠️ " + err.message;
@@ -243,6 +290,77 @@
         // Indításkor lekéri, majd 60 másodpercenként frissít
         fetchWeather();
         setInterval(fetchWeather, 60000);
+                // Napkelte, Napnyugta és Holdfázis számítása (Gyomaendrőd: 46.93, 20.82)
+        function updateAstro() {
+            const lat = 46.93, lon = 20.82;
+            const now = new Date();
+            const start = new Date(now.getFullYear(), 0, 0);
+            const dayOfYear = Math.floor((now - start) / 86400000);
+            const rad = Math.PI / 180;
+
+            // Napkelte / Napnyugta közelítő csillagászati képlete
+            const gamma = (2 * Math.PI / 365) * (dayOfYear - 1);
+            const eqtime = 229.18 * (0.000075 + 0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma) - 0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma));
+            const decl = 0.006918 - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma) - 0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma);
+            const ha = Math.acos(Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(decl)) - Math.tan(lat * rad) * Math.tan(decl)) / rad;
+
+            const tzOffset = -now.getTimezoneOffset();
+            const sunriseMins = 720 - 4 * (lon + ha) - eqtime + tzOffset;
+            const sunsetMins = 720 - 4 * (lon - ha) - eqtime + tzOffset;
+            const dayMins = Math.round(sunsetMins - sunriseMins);
+
+            const fmt = (m) => {
+                const h = Math.floor(m / 60);
+                const min = Math.floor(m % 60);
+                return String(h).padStart(2, '0') + ':' + String(min).padStart(2, '0');
+            };
+
+            document.getElementById('sunrise').innerText = fmt(sunriseMins);
+            document.getElementById('sunset').innerText = fmt(sunsetMins);
+            document.getElementById('day-length').innerText = Math.floor(dayMins / 60) + ' ó ' + (dayMins % 60) + ' p';
+
+            // Holdfázis számítása
+            const synodic = 29.53058867;
+            const refNewMoon = new Date('2000-01-06T18:14:00Z');
+            const phase = (((now - refNewMoon) / 86400000) % synodic) / synodic;
+            const illum = Math.round((1 - Math.cos(phase * 2 * Math.PI)) / 2 * 100);
+
+            let phaseName = "🌑 Újhold";
+            if (phase >= 0.03 && phase < 0.22) phaseName = "🌒 Növekvő sarló";
+            else if (phase >= 0.22 && phase < 0.28) phaseName = "🌓 Első negyed";
+            else if (phase >= 0.28 && phase < 0.47) phaseName = "🌔 Növekvő hold";
+            else if (phase >= 0.47 && phase < 0.53) phaseName = "🌕 Telihold";
+            else if (phase >= 0.53 && phase < 0.72) phaseName = "🌖 Fogyó hold";
+            else if (phase >= 0.72 && phase < 0.78) phaseName = "🌗 Utolsó negyed";
+            else if (phase >= 0.78 && phase < 0.97) phaseName = "🌘 Fogyó sarló";
+
+            document.getElementById('moon-phase').innerText = phaseName;
+            document.getElementById('moon-illum').innerText = illum;
+        }
+        updateAstro();
+                // Napi Min/Max hőmérséklet lekérése (Weather Underground napi összegző API)
+               async function fetchDailyMinMax() {
+            const base = "https://" + ["api", "weather", "com"].join(".") + "/v2/pws/observations/all/1day";
+            const histUrl = `${base}?stationId=${STATION_ID}&format=json&units=m&apiKey=${API_KEY}`;
+            try {
+                const res = await fetch(histUrl);
+                if (!res.ok) return;
+                const data = await res.json();
+                const list = data.observations;
+                if (list && list.length > 0) {
+                    const temps = list.map(item => item.metric.tempAvg);
+                    const minT = Math.min(...temps);
+                    const maxT = Math.max(...temps);
+                    document.getElementById('temp-min').innerText = minT.toFixed(1);
+                    document.getElementById('temp-max').innerText = maxT.toFixed(1);
+                    document.getElementById('temp-range').innerText = (maxT - minT).toFixed(1);
+                }
+            } catch (e) {}
+        }
+
+        fetchDailyMinMax();
+        setInterval(fetchDailyMinMax, 300000);
+
         </script>
 </body>
 </html>
