@@ -168,12 +168,6 @@
             <div class="card-value"><span id="solar">--</span> W/m²</div>
             <div class="card-sub">Pillanatnyi sugárzás</div>
         </div>
-
-        <!-- Élő Radar (Windy / RainViewer beágyazás) -->
-        <div class="card radar-card">
-            <div class="radar-header">🛰 Élő csapadékradar</div>
-            <iframe id="radar-frame"></iframe>
-        </div>
     </div>
 
     <script>
@@ -249,9 +243,6 @@
         // Indításkor lekéri, majd 60 másodpercenként frissít
         fetchWeather();
         setInterval(fetchWeather, 60000);
-        const radarBase = "https://" + ["embed", "windy", "com"].join(".") + "/embed2" + ".html";
-        const radarParams = "?lat=46.93&lon=20.82&zoom=8&level=surface&overlay=radar&product=radar&metricWind=km%2Fh&metricTemp=%C2%B0C";
-        document.getElementById("radar-frame").src = radarBase + radarParams;
-    </script>
+        </script>
 </body>
 </html>
