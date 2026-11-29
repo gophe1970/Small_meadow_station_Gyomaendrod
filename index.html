@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meteorológiai Központ</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #38bdf8;
+            --border: #334155;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+            width: 100%;
+            max-width: 1000px;
+        }
+        .header h1 {
+            margin: 0 0 8px 0;
+            font-size: 1.8rem;
+        }
+        .meta {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            width: 100%;
+            max-width: 1000px;
+        }
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+        }
+        .card-title {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .card-value {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin: 5px 0;
+        }
+        .card-sub {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-top: 8px;
+        }
+        .radar-card {
+            grid-column: 1 / -1;
+            padding: 0;
+            overflow: hidden;
+        }
+        .radar-header {
+            padding: 15px 20px;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+        }
+        iframe {
+            width: 100%;
+            height: 380px;
+            border: none;
+            display: block;
+        }
+        .error-box {
+            background: #7f1d1d;
+            color: #fecaca;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+            max-width: 1000px;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>🌦 Helyi Meteorológiai Központ</h1>
+        <div class="meta">
+            📍 <span id="location-name">Állomás betöltése...</span> · 
+            🕒 Frissítve: <span id="obs-time">--:--</span>
+        </div>
+    </div>
+
+    <div id="error-msg" class="error-box"></div>
+
+    <div class="grid">
+        <!-- Hőmérséklet -->
+        <div class="card">
+            <div class="card-title">🌡 Hőmérséklet</div>
+            <div class="card-value"><span id="temp">--</span> °C</div>
+            <div class="card-sub">Hőérzet: <strong id="feels-like">--</strong> °C</div>
+        </div>
+
+        <!-- Páratartalom -->
+        <div class="card">
+            <div class="card-title">💧 Páratartalom</div>
+            <div class="card-value"><span id="humidity">--</span> %</div>
+            <div class="card-sub">Harmatpont: <strong id="dewpoint">--</strong> °C</div>
+        </div>
+
+        <!-- Légnyomás -->
+        <div class="card">
+            <div class="card-title">🌀 Légnyomás</div>
+            <div class="card-value"><span id="pressure">--</span> hPa</div>
+            <div class="card-sub">Relatív légnyomás</div>
+        </div>
+
+        <!-- Csapadék -->
+        <div class="card">
+            <div class="card-title">☔ Csapadék ma</div>
+            <div class="card-value"><span id="precip-total">--</span> mm</div>
+            <div class="card-sub">Intenzitás: <strong id="precip-rate">--</strong> mm/ó</div>
+        </div>
+
+        <!-- Szélsebesség -->
+        <div class="card">
+            <div class="card-title">🌬 Szélsebesség</div>
+            <div class="card-value"><span id="wind-speed">--</span> km/h</div>
+            <div class="card-sub">Széllökés: <strong id="wind-gust">--</strong> km/h</div>
+        </div>
+
+        <!-- Szélirány -->
+        <div class="card">
+            <div class="card-title">🧭 Szélirány</div>
+            <div class="card-value"><span id="wind-dir-text">--</span></div>
+            <div class="card-sub">Irány: <strong id="wind-dir-deg">--</strong>°</div>
+        </div>
+
+        <!-- UV Index -->
+        <div class="card">
+            <div class="card-title">☀ UV index</div>
+            <div class="card-value" id="uv">--</div>
+            <div class="card-sub" id="uv-text">--</div>
+        </div>
+
+        <!-- Napsugárzás -->
+        <div class="card">
+            <div class="card-title">🔆 Napsugárzás</div>
+            <div class="card-value"><span id="solar">--</span> W/m²</div>
+            <div class="card-sub">Pillanatnyi sugárzás</div>
+        </div>
+
+        <!-- Élő Radar (Windy / RainViewer beágyazás) -->
+        <div class="card radar-card">
+            <div class="radar-header">🛰 Élő csapadékradar</div>
+            <iframe id="radar-frame"></iframe>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // IDE ÍRD BE A SAJÁT ADATAIDAT:
+        const STATION_ID = "IGYOMA8"; 
+        const API_KEY = "9a585e7200014b80985e7200017b809b";
+        // ==========================================
+
+        function getWindDirection(deg) {
+            const dirs = ['É', 'ÉÉK', 'ÉK', 'KÉK', 'K', 'KDK', 'DK', 'DDK', 'D', 'DDNy', 'DNy', 'NyDNy', 'Ny', 'NyÉNy', 'ÉNy', 'ÉÉNy'];
+            return dirs[Math.round(deg / 22.5) % 16];
+        }
+
+        function getUvCategory(uv) {
+            if (uv < 3) return "Alacsony";
+            if (uv < 6) return "Mérsékelt";
+            if (uv < 8) return "Magas";
+            if (uv < 11) return "Nagyon magas";
+            return "Extrém";
+        }
+
+        async function fetchWeather() {
+            const url = `https://api.weather.com/v2/pws/observations/current?stationId=${STATION_ID}&format=json&units=m&apiKey=${API_KEY}`;
+            const errorBox = document.getElementById('error-msg');
+
+            try {
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error(`API hiba (${response.status}): Ellenőrizd a Station ID-t és az API kulcsot, vagy hogy az állomás küld-e adatot!`);
+                }
+                const data = await response.json();
+                const obs = data.observations[0];
+                const m = obs.metric;
+
+                errorBox.style.display = 'none';
+
+                // Fejléc adatok
+                document.getElementById('location-name').innerText = `${obs.neighborhood || obs.stationID} (${obs.stationID})`;
+                document.getElementById('obs-time').innerText = obs.obsTimeLocal;
+
+                // Mérési értékek
+                document.getElementById('temp').innerText = m.temp.toFixed(1);
+                const feelsLike = m.temp <= 10 ? m.windChill : m.heatIndex;
+                document.getElementById('feels-like').innerText = feelsLike.toFixed(1);
+
+                document.getElementById('humidity').innerText = obs.humidity;
+                document.getElementById('dewpoint').innerText = m.dewpt.toFixed(1);
+
+                document.getElementById('pressure').innerText = m.pressure.toFixed(1);
+
+                document.getElementById('precip-total').innerText = m.precipTotal.toFixed(1);
+                document.getElementById('precip-rate').innerText = m.precipRate.toFixed(1);
+
+                document.getElementById('wind-speed').innerText = m.windSpeed.toFixed(1);
+                document.getElementById('wind-gust').innerText = m.windGust.toFixed(1);
+
+                document.getElementById('wind-dir-deg').innerText = obs.winddir;
+                document.getElementById('wind-dir-text').innerText = getWindDirection(obs.winddir);
+
+                const uvVal = obs.uv || 0;
+                document.getElementById('uv').innerText = uvVal.toFixed(1);
+                document.getElementById('uv-text').innerText = getUvCategory(uvVal);
+
+                document.getElementById('solar').innerText = obs.solarRadiation || 0;
+
+            } catch (err) {
+                errorBox.innerText = "⚠️ " + err.message;
+                errorBox.style.display = 'block';
+            }
+        }
+
+        // Indításkor lekéri, majd 60 másodpercenként frissít
+        fetchWeather();
+        setInterval(fetchWeather, 60000);
+        const radarBase = "https://" + ["embed", "windy", "com"].join(".") + "/embed2" + ".html";
+        const radarParams = "?lat=46.93&lon=20.82&zoom=8&level=surface&overlay=radar&product=radar&metricWind=km%2Fh&metricTemp=%C2%B0C";
+        document.getElementById("radar-frame").src = radarBase + radarParams;
+    </script>
+</body>
+</html>
