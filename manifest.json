@@ -1,0 +1,15 @@
+{
+  "name": "Small meadow station",
+  "short_name": "Small meadow",
+  "start_url": "/Otthoni_idojaras/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
