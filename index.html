@@ -113,6 +113,25 @@
             display: block;
             overflow: visible;
         }
+        .compass-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 2px solid #38bdf8;
+            background: rgba(56, 189, 248, 0.12);
+            margin-left: 12px;
+            vertical-align: middle;
+        }
+        .compass-arrow {
+            display: inline-block;
+            font-size: 1.2rem;
+            color: #38bdf8;
+            transition: transform 0.6s ease-out;
+            line-height: 1;
+        }
 
 
     </style>
@@ -175,10 +194,15 @@
             <svg id="chart-wind" class="sparkline"></svg>
         </div>
 
-        <!-- Szélirány -->
+        <!-- Szélirány -->        
         <div class="card">
             <div class="card-title">🧭 Szélirány</div>
-            <div class="card-value"><span id="wind-dir-text">--</span></div>
+            <div class="card-value">
+                <span id="wind-dir-text">--</span>
+                <span class="compass-badge" title="Szél fújásának iránya">
+                    <span id="wind-arrow" class="compass-arrow">⬆</span>
+                </span>
+            </div>
             <div class="card-sub">Irány: <strong id="wind-dir-deg">--</strong>° · Fő: <strong id="dom-wind">--</strong></div>
         </div>
 
@@ -329,6 +353,8 @@
 
                 document.getElementById('wind-dir-deg').innerText = obs.winddir;
                 document.getElementById('wind-dir-text').innerText = getWindDirection(obs.winddir);
+                document.getElementById('wind-arrow').style.transform = `rotate(${(obs.winddir + 180) % 360}deg)`;
+
 
                 const uvVal = obs.uv || 0;
                 document.getElementById('uv').innerText = uvVal.toFixed(1);
