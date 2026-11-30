@@ -554,7 +554,7 @@ const pressDiff3h = latest.metric.pressureMax - list[past3hIndex].metric.pressur
 const sign = pressDiff3h > 0 ? "+" : "";
 document.getElementById('press-3h').innerText = `${sign}${pressDiff3h.toFixed(1)}`;
                     // Horgász kapási esély szövegesen (3 órás légnyomásváltozás alapján)
-                    let fishText = "Stabil – Jó esély";
+                    let fishText = "Stabil – Irány a vízpart!";
                     if (pressDiff3h <= -0.5 && pressDiff3h >= -2.5) {
                         fishText = "Csökkenő – Biztos a fogás! :)";
                     } else if (pressDiff3h < -2.5) {
