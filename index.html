@@ -547,13 +547,13 @@ document.getElementById('press-3h').innerText = `${sign}${pressDiff3h.toFixed(1)
                     // Horgász kapási esély szövegesen (3 órás légnyomásváltozás alapján)
                     let fishText = "Stabil – Jó esély";
                     if (pressDiff3h <= -0.5 && pressDiff3h >= -2.5) {
-                        fishText = "Csökkenő – Kiváló esély";
+                        fishText = "Csökkenő – Biztos a fogás! :)";
                     } else if (pressDiff3h < -2.5) {
-                        fishText = "Zuhanó – Gyenge (front)";
+                        fishText = "Zuhanó – Nincs esély a halra. :(";
                     } else if (pressDiff3h > 2.0) {
-                        fishText = "Emelkedő – Gyenge (front)";
+                        fishText = "Emelkedő – Kevés esély a halra :(";
                     } else if (pressDiff3h > 0.5) {
-                        fishText = "Lassan emelkedő – Közepes";
+                        fishText = "Lassan emelkedő – Lehet hal a horgon :)";
                     }
                     document.getElementById('fishing-tip').innerText = fishText;
 
