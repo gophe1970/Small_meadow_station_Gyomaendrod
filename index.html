@@ -63,11 +63,12 @@
             align-items: center;
             gap: 6px;
         }
-        .card-value {
-            font-size: 2.2rem;
+               .card-value {
+            font-size: 2.0rem;
             font-weight: 700;
             color: var(--text-main);
             margin: 5px 0;
+            white-space: nowrap;
         }
         .card-sub {
             color: var(--text-muted);
@@ -132,14 +133,14 @@
         <div class="card">
             <div class="card-title">💧 Páratartalom</div>
             <div class="card-value"><span id="humidity">--</span> %<span id="trend-hum" class="trend"></span></div>
-            <div class="card-sub">Harmatpont: <strong id="dewpoint">--</strong> °C</div>
+            <div class="card-sub">Harmatpont: <strong id="dewpoint">--</strong> °C · <span id="fog-risk">--</span></div>
         </div>
 
         <!-- Légnyomás -->
         <div class="card">
             <div class="card-title">🌀 Légnyomás</div>
             <div class="card-value"><span id="pressure">--</span> hPa<span id="trend-press" class="trend"></span></div>
-            <div class="card-sub">Relatív légnyomás</div>
+            <div class="card-sub">3ó változás: <strong id="press-3h">--</strong> hPa</div>
         </div>
 
         <!-- Csapadék -->
@@ -160,7 +161,7 @@
         <div class="card">
             <div class="card-title">🧭 Szélirány</div>
             <div class="card-value"><span id="wind-dir-text">--</span></div>
-            <div class="card-sub">Irány: <strong id="wind-dir-deg">--</strong>°</div>
+            <div class="card-sub">Irány: <strong id="wind-dir-deg">--</strong>° · Fő: <strong id="dom-wind">--</strong></div>
         </div>
 
         <!-- UV Index -->
@@ -174,7 +175,7 @@
         <div class="card">
             <div class="card-title">🔆 Napsugárzás</div>
             <div class="card-value"><span id="solar">--</span> W/m²</div>
-            <div class="card-sub">Pillanatnyi sugárzás</div>
+            <div class="card-sub">Napi csúcs: <strong id="max-solar">--</strong> W/m²</div>
         </div>
         <!-- Napkelte / Napnyugta -->
         <div class="card">
@@ -252,7 +253,7 @@
         }
 
         async function fetchWeather() {
-            const url = `https://api.weather.com/v2/pws/observations/current?stationId=${STATION_ID}&format=json&units=m&apiKey=${API_KEY}`;
+            const url = `https://api.weather.com/v2/pws/observations/current?stationId=${STATION_ID}&format=json&units=e&apiKey=${API_KEY}`;
             const errorBox = document.getElementById('error-msg');
 
             try {
@@ -262,7 +263,7 @@
                 }
                 const data = await response.json();
                 const obs = data.observations[0];
-                const m = obs.metric;
+                                const imp = obs.imperial;
 
                 errorBox.style.display = 'none';
 
@@ -270,21 +271,34 @@
                 document.getElementById('location-name').innerText = `${obs.neighborhood || obs.stationID} (${obs.stationID})`;
                 document.getElementById('obs-time').innerText = obs.obsTimeLocal;
 
-                // Mérési értékek
-                document.getElementById('temp').innerText = m.temp.toFixed(1);
-                const feelsLike = m.temp <= 10 ? m.windChill : m.heatIndex;
+                // Átváltás metrikusra (tizedesjegy-pontos!)
+                const tempC = (imp.temp - 32) * 5 / 9;
+                const windChillC = (imp.windChill - 32) * 5 / 9;
+                const heatIndexC = (imp.heatIndex - 32) * 5 / 9;
+                const dewptC = (imp.dewpt - 32) * 5 / 9;
+                const pressureHpa = imp.pressure * 33.86389;
+                const windKmh = imp.windSpeed * 1.60934;
+                const gustKmh = imp.windGust * 1.60934;
+                const precipTotalMm = imp.precipTotal * 25.4;
+                const precipRateMm = imp.precipRate * 25.4;
+
+                document.getElementById('temp').innerText = tempC.toFixed(1);
+                const feelsLike = tempC <= 10 ? windChillC : heatIndexC;
                 document.getElementById('feels-like').innerText = feelsLike.toFixed(1);
 
                 document.getElementById('humidity').innerText = obs.humidity;
-                document.getElementById('dewpoint').innerText = m.dewpt.toFixed(1);
+                document.getElementById('dewpoint').innerText = dewptC.toFixed(1);
+                
+                const spread = tempC - dewptC;
+                document.getElementById('fog-risk').innerText = spread <= 1.5 ? "Ködveszély" : "Tiszta";
 
-                document.getElementById('pressure').innerText = m.pressure.toFixed(1);
+                document.getElementById('pressure').innerText = pressureHpa.toFixed(1);
 
-                document.getElementById('precip-total').innerText = m.precipTotal.toFixed(1);
-                document.getElementById('precip-rate').innerText = m.precipRate.toFixed(1);
+                document.getElementById('precip-total').innerText = precipTotalMm.toFixed(1);
+                document.getElementById('precip-rate').innerText = precipRateMm.toFixed(1);
 
-                document.getElementById('wind-speed').innerText = m.windSpeed.toFixed(1);
-                document.getElementById('wind-gust').innerText = m.windGust.toFixed(1);
+                document.getElementById('wind-speed').innerText = windKmh.toFixed(1);
+                document.getElementById('wind-gust').innerText = gustKmh.toFixed(1);
 
                 document.getElementById('wind-dir-deg').innerText = obs.winddir;
                 document.getElementById('wind-dir-text').innerText = getWindDirection(obs.winddir);
@@ -294,28 +308,29 @@
                 document.getElementById('uv-text').innerText = getUvCategory(uvVal);
 
                 document.getElementById('solar').innerText = obs.solarRadiation || 0;
-                                document.getElementById('solar').innerText = obs.solarRadiation || 0;
+
                 // Kényelmi index és figyelmeztetés számítása
                 let status = "✅ Kellemes";
                 let sub = "Ideális szabadtéri idő";
-                if (m.temp <= 0) {
+                if (tempC <= 0) {
                     status = "❄️ Fagyveszély";
                     sub = "0 °C alatti hőmérséklet";
-                } else if (m.temp >= 30) {
+                } else if (tempC >= 30) {
                     status = "🔥 Hőség";
                     sub = "Magas hőterhelés";
-                } else if (m.windGust >= 40) {
+                } else if (gustKmh >= 40) {
                     status = "💨 Erős széllökés";
                     sub = "Viharos széllökések";
-                } else if (m.precipRate > 0) {
+                } else if (precipRateMm > 0) {
                     status = "🌧 Csapadékos";
                     sub = "Jelenleg esik az eső";
-                } else if (m.temp < 10) {
+                } else if (tempC < 10) {
                     status = "🧥 Hűvös idő";
                     sub = "Réteges öltözködés ajánlott";
                 }
                 document.getElementById('comfort-status').innerText = status;
                 document.getElementById('comfort-sub').innerText = sub;
+
 
             } catch (err) {
                 errorBox.innerText = "⚠️ " + err.message;
@@ -433,6 +448,32 @@
                     setTrend('trend-hum', latest.humidityAvg, past.humidityAvg, 2);
                     setTrend('trend-press', latest.metric.pressureMax, past.metric.pressureMax, 0.5);
                     setTrend('trend-wind', latest.metric.windspeedAvg, past.metric.windspeedAvg, 3);
+                    // 3 órás légnyomásváltozás (36 * 5 perc = 3 óra)
+const past3hIndex = Math.max(0, list.length - 37);
+const pressDiff3h = latest.metric.pressureMax - list[past3hIndex].metric.pressureMax;
+const sign = pressDiff3h > 0 ? "+" : "";
+document.getElementById('press-3h').innerText = `${sign}${pressDiff3h.toFixed(1)}`;
+
+// Napi csúcssugárzás
+const solars = list.map(item => item.solarRadiationHigh || 0);
+document.getElementById('max-solar').innerText = Math.max(...solars);
+
+// Uralkodó (leggyakoribb) napi szélirány
+const dirCounts = {};
+let topDir = latest.winddirAvg;
+let maxCount = 0;
+list.forEach(item => {
+    if (typeof item.winddirAvg === 'number') {
+        const sector = getWindDirection(item.winddirAvg);
+        dirCounts[sector] = (dirCounts[sector] || 0) + 1;
+        if (dirCounts[sector] > maxCount) {
+            maxCount = dirCounts[sector];
+            topDir = sector;
+        }
+    }
+});
+document.getElementById('dom-wind').innerText = topDir;
+
                 }
             } catch (e) {}
         }
