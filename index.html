@@ -106,6 +106,14 @@
         .trend-up { color: #f87171; }
         .trend-down { color: #38bdf8; }
         .trend-steady { color: #94a3b8; }
+                .sparkline {
+            width: 100%;
+            height: 36px;
+            margin-top: 10px;
+            display: block;
+            overflow: visible;
+        }
+
 
     </style>
 </head>
@@ -127,6 +135,7 @@
             <div class="card-title">🌡 Hőmérséklet</div>
             <div class="card-value"><span id="temp">--</span> °C<span id="trend-temp" class="trend"></span></div>
             <div class="card-sub">Hőérzet: <strong id="feels-like">--</strong> °C</div>
+            <svg id="chart-temp" class="sparkline"></svg>
         </div>
 
         <!-- Csapadék -->
@@ -134,6 +143,7 @@
             <div class="card-title">☔ Csapadék ma</div>
             <div class="card-value"><span id="precip-total">--</span> mm</div>
             <div class="card-sub">Intenzitás: <strong id="precip-rate">--</strong> mm/ó</div>
+            <svg id="chart-rain" class="sparkline"></svg>
         </div>
 
         <!-- Páratartalom -->
@@ -141,6 +151,7 @@
             <div class="card-title">💧 Páratartalom</div>
             <div class="card-value"><span id="humidity">--</span> %<span id="trend-hum" class="trend"></span></div>
             <div class="card-sub">Harmatpont: <strong id="dewpoint">--</strong> °C · <span id="fog-risk">--</span></div>
+            <svg id="chart-hum" class="sparkline"></svg>
         </div>
 
         <!-- Légnyomás -->
@@ -148,6 +159,7 @@
             <div class="card-title">🌀 Légnyomás</div>
             <div class="card-value"><span id="pressure">--</span> hPa<span id="trend-press" class="trend"></span></div>
             <div class="card-sub">3ó változás: <strong id="press-3h">--</strong> hPa</div>
+            <svg id="chart-press" class="sparkline"></svg>
         </div>
 
         <!-- Szélsebesség -->
@@ -155,6 +167,7 @@
             <div class="card-title">🌬 Szélsebesség</div>
             <div class="card-value"><span id="wind-speed">--</span> km/h<span id="trend-wind" class="trend"></span></div>
             <div class="card-sub">Széllökés: <strong id="wind-gust">--</strong> km/h</div>
+            <svg id="chart-wind" class="sparkline"></svg>
         </div>
 
         <!-- Szélirány -->
@@ -417,6 +430,44 @@
             }
         }
 
+        // Minigrafikon (sparkline) kirajzolása SVG-vel
+        function drawSparkline(svgId, values, strokeColor) {
+            const svg = document.getElementById(svgId);
+            if (!svg || !values || values.length < 2) return;
+
+            const width = 200;
+            const height = 36;
+            const pad = 3;
+
+            const min = Math.min(...values);
+            const max = Math.max(...values);
+            const range = (max - min) || 1;
+
+            const points = values.map((val, idx) => {
+                const x = (idx / (values.length - 1)) * width;
+                const y = height - pad - ((val - min) / range) * (height - pad * 2);
+                return `${x.toFixed(1)},${y.toFixed(1)}`;
+            });
+
+            const linePath = `M ${points.join(' L ')}`;
+            const areaPath = `${linePath} L ${width},${height} L 0,${height} Z`;
+            const gradId = `grad-${svgId}`;
+
+            svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+            svg.setAttribute('preserveAspectRatio', 'none');
+            svg.innerHTML = `
+                <defs>
+                    <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.35"/>
+                        <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.0"/>
+                    </linearGradient>
+                </defs>
+                <path d="${areaPath}" fill="url(#${gradId})" />
+                <path d="${linePath}" fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            `;
+        }
+
+
         async function fetchDailyMinMax() {
             const base = "https://" + ["api", "weather", "com"].join(".") + "/v2/pws/observations/all/1day";
             const histUrl = `${base}?stationId=${STATION_ID}&format=json&units=m&apiKey=${API_KEY}`;
@@ -479,6 +530,14 @@ list.forEach(item => {
     }
 });
 document.getElementById('dom-wind').innerText = topDir;
+                    // Napi minigrafikonok kirajzolása
+                    drawSparkline('chart-temp', list.map(i => i.metric.tempAvg), '#f87171');
+                    drawSparkline('chart-hum', list.map(i => i.humidityAvg), '#38bdf8');
+                    drawSparkline('chart-press', list.map(i => i.metric.pressureMax), '#a78bfa');
+                    drawSparkline('chart-wind', list.map(i => i.metric.windspeedAvg), '#34d399');
+                    drawSparkline('chart-rain', list.map(i => i.metric.precipRate || 0), '#60a5fa');
+
+
 
                 }
             } catch (e) {}
