@@ -400,14 +400,18 @@
             <div class="card-title">📅 Havi csapadék</div>
             <div class="card-value"><span id="monthly-rain">--</span> mm</div>
             <div class="card-sub">Esős napok: <strong id="rainy-days">--</strong> nap</div>
-        </div> 
+            <svg id="chart-monthly-rain" class="sparkline"></svg>
+        </div>
+ 
 
         <!-- 13. Éves csapadékösszeg -->
         <div class="card">
             <div class="card-title">🌧️ Éves csapadék</div>
             <div class="card-value"><span id="yearly-rain">--</span> mm</div>
             <div class="card-sub"><span id="current-year">--</span> · Esős napok: <strong id="yearly-rainy-days">--</strong> nap</div>
-        </div>     
+            <svg id="chart-yearly-rain" class="sparkline"></svg>
+        </div>
+     
 
                 <!-- 15. Éves Min / Max hőmérséklet -->
         <div class="card">
@@ -786,6 +790,9 @@ document.getElementById('dom-wind').innerText = topDir;
             let yearRainyDaysCount = 0;
             let yearMinTemp = Infinity;
             let yearMaxTemp = -Infinity;
+            const monthlyTotals = new Array(12).fill(0);
+            const daysInCurrentMonth = new Date(year, currentMonth, 0).getDate();
+            const dailyMonthTotals = new Array(daysInCurrentMonth).fill(0);
             let yearMinDate = "";
             let yearMaxDate = "";            
 
@@ -813,11 +820,20 @@ document.getElementById('dom-wind').innerText = topDir;
                             // Csapadék összegzése
                            if (typeof day.metric.precipTotal === 'number') {
     totalYearRain += day.metric.precipTotal;
+monthlyTotals[month - 1] += day.metric.precipTotal;
+
     if (day.metric.precipTotal >= 0.2) {
         yearRainyDaysCount++;
     }
     if (month === currentMonth) {
         totalMonthRain += day.metric.precipTotal;
+if (day.obsTimeLocal) {
+    const dayNum = parseInt(day.obsTimeLocal.slice(8, 10), 10);
+    if (dayNum >= 1 && dayNum <= daysInCurrentMonth) {
+        dailyMonthTotals[dayNum - 1] = day.metric.precipTotal;
+    }
+}
+
         if (day.metric.precipTotal >= 0.2) {
             rainyDaysCount++;
         }
@@ -842,6 +858,54 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
 
             document.getElementById('yearly-rain').innerText = totalYearRain.toFixed(1);
             document.getElementById('yearly-rainy-days').innerText = yearRainyDaysCount;
+            // 12 hónapos csapadék oszlopdiagram kirajzolása
+            const svg = document.getElementById('chart-yearly-rain');
+            if (svg) {
+                const width = 200, height = 36;
+                const maxM = Math.max(...monthlyTotals, 1);
+                const colW = width / 12;
+                const monthNames = ["Jan", "Feb", "Már", "Ápr", "Máj", "Jún", "Júl", "Aug", "Sze", "Okt", "Nov", "Dec"];
+
+                let bars = "";
+                monthlyTotals.forEach((val, idx) => {
+                    const barH = Math.max(2, (val / maxM) * (height - 4));
+                    const x = idx * colW + 2;
+                    const y = height - barH;
+                    const w = colW - 4;
+                    const isFuture = (idx + 1) > currentMonth;
+                    const fill = isFuture ? "rgba(148, 163, 184, 0.15)" : (idx + 1 === currentMonth ? "#38bdf8" : "#60a5fa");
+                    bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${barH.toFixed(1)}" rx="2" fill="${fill}"><title>${monthNames[idx]}: ${val.toFixed(1)} mm</title></rect>`;
+                });
+
+                svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+                svg.setAttribute('preserveAspectRatio', 'none');
+                svg.innerHTML = bars;
+            }
+            // Havi napi csapadék oszlopdiagram kirajzolása
+            const svgMonth = document.getElementById('chart-monthly-rain');
+            if (svgMonth) {
+                const width = 200, height = 36;
+                const maxD = Math.max(...dailyMonthTotals, 1);
+                const colW = width / daysInCurrentMonth;
+                const todayDate = now.getDate();
+
+                let dayBars = "";
+                dailyMonthTotals.forEach((val, idx) => {
+                    const barH = Math.max(2, (val / maxD) * (height - 4));
+                    const x = idx * colW + 1;
+                    const y = height - barH;
+                    const w = Math.max(1.5, colW - 2);
+                    const isFuture = (idx + 1) > todayDate;
+                    const fill = isFuture ? "rgba(148, 163, 184, 0.15)" : (idx + 1 === todayDate ? "#38bdf8" : "#60a5fa");
+                    dayBars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${barH.toFixed(1)}" rx="1.5" fill="${fill}"><title>${currentMonth}.${String(idx + 1).padStart(2, '0')}.: ${val.toFixed(1)} mm</title></rect>`;
+                });
+
+                svgMonth.setAttribute('viewBox', `0 0 ${width} ${height}`);
+                svgMonth.setAttribute('preserveAspectRatio', 'none');
+                svgMonth.innerHTML = dayBars;
+            }
+
+
             document.getElementById('monthly-rain').innerText = totalMonthRain.toFixed(1);
             document.getElementById('rainy-days').innerText = rainyDaysCount;
 
@@ -1005,7 +1069,9 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
                 <text x="${padL + plotW / 2}" y="${h - 8}" fill="#94a3b8" font-size="11" text-anchor="middle">${midTime}</text>
                 <text x="${w - padR}" y="${h - 8}" fill="#94a3b8" font-size="11" text-anchor="end">${endTime}</text>
             `;
-        }
+
+            }
+
 
 
 
