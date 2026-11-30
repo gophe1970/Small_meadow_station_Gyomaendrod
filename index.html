@@ -375,7 +375,28 @@
         }
         updateAstro();
                 // Napi Min/Max hőmérséklet lekérése (Weather Underground napi összegző API)
-                       async function fetchDailyMinMax() {
+                               // Segédfüggvény a tendencia nyíl kirajzolásához
+        function setTrend(elementId, currentVal, pastVal, threshold) {
+            const el = document.getElementById(elementId);
+            if (!el || currentVal === undefined || pastVal === undefined) return;
+            const diff = currentVal - pastVal;
+
+            if (diff > threshold) {
+                el.innerText = "↗";
+                el.className = "trend trend-up";
+                el.title = `Emelkedő (+${diff.toFixed(1)} az elmúlt 1 órában)`;
+            } else if (diff < -threshold) {
+                el.innerText = "↘";
+                el.className = "trend trend-down";
+                el.title = `Csökkenő (${diff.toFixed(1)} az elmúlt 1 órában)`;
+            } else {
+                el.innerText = "→";
+                el.className = "trend trend-steady";
+                el.title = "Állandó az elmúlt 1 órában";
+            }
+        }
+
+        async function fetchDailyMinMax() {
             const base = "https://" + ["api", "weather", "com"].join(".") + "/v2/pws/observations/all/1day";
             const histUrl = `${base}?stationId=${STATION_ID}&format=json&units=m&apiKey=${API_KEY}`;
             try {
@@ -402,9 +423,18 @@
                     else if (maxGust >= 30) bText = "Élénk / Erős szél";
                     else if (maxGust >= 15) bText = "Mérsékelt szél";
                     document.getElementById('wind-beaufort').innerText = bText;
+
+                    // Tendencia számítása (legfrissebb mérés vs. kb. 1 órával korábbi mérés)
+                    const latest = list[list.length - 1];
+                    const pastIndex = Math.max(0, list.length - 13); // 12 * 5 perc = 1 óra
+                    const past = list[pastIndex];
+
+                    setTrend('trend-temp', latest.metric.tempAvg, past.metric.tempAvg, 0.3);
+                    setTrend('trend-hum', latest.humidityAvg, past.humidityAvg, 2);
+                    setTrend('trend-press', latest.metric.pressureMax, past.metric.pressureMax, 0.5);
+                    setTrend('trend-wind', latest.metric.windspeedAvg, past.metric.windspeedAvg, 3);
                 }
             } catch (e) {}
-
         }
 
         fetchDailyMinMax();
