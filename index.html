@@ -153,6 +153,111 @@
             margin-right: 16px;
             transition: all 0.4s ease;
         }
+                .card-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .card-header-row .card-title {
+            margin-bottom: 0;
+        }
+        .range-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .range-tab {
+            background: #0f172a;
+            border: 1px solid #334155;
+            color: #94a3b8;
+            padding: 6px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .range-tab.active {
+            background: rgba(56, 189, 248, 0.2);
+            border-color: #38bdf8;
+            color: #f8fafc;
+        }
+
+        .hist-btn {
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            color: #38bdf8;
+            border-radius: 8px;
+            padding: 3px 8px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .hist-btn:hover {
+            background: rgba(56, 189, 248, 0.25);
+        }
+        /* Felugró előzmények ablak (Modal) */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal-box {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 720px;
+            padding: 20px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+        .modal-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .modal-top h2 {
+            margin: 0;
+            font-size: 1.25rem;
+        }
+        .modal-close {
+            background: #334155;
+            border: none;
+            color: #f8fafc;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            cursor: pointer;
+        }
+        .modal-stats {
+            display: flex;
+            justify-content: space-around;
+            background: #0f172a;
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            color: #94a3b8;
+        }
+        .modal-stats strong {
+            color: #f8fafc;
+            font-size: 1.05rem;
+        }
+        #modal-chart {
+            width: 100%;
+            height: 240px;
+            display: block;
+        }
+
 
 
 
@@ -175,6 +280,7 @@
         <!-- Hőmérséklet -->
         <div class="card">
             <div class="card-title">🌡 Hőmérséklet</div>
+            <button class="hist-btn" onclick="openHistory('temp')">📈 Előzmények</button>
             <div class="card-value"><span id="temp">--</span> °C<span id="trend-temp" class="trend"></span></div>
             <div class="card-sub">Hőérzet: <strong id="feels-like">--</strong> °C</div>
             <svg id="chart-temp" class="sparkline"></svg>
@@ -183,6 +289,7 @@
         <!-- Csapadék -->
         <div class="card">
             <div class="card-title">☔ Csapadék a mai napon</div>
+            <button class="hist-btn" onclick="openHistory('rain')">📈 Előzmények</button>
             <div class="card-value"><span id="precip-total">--</span> mm</div>
             <div class="card-sub">Intenzitás: <strong id="precip-rate">--</strong> mm/ó</div>
             <svg id="chart-rain" class="sparkline"></svg>
@@ -191,6 +298,7 @@
         <!-- Páratartalom -->
         <div class="card">
             <div class="card-title">💧 Páratartalom</div>
+            <button class="hist-btn" onclick="openHistory('hum')">📈 Előzmények</button>
             <div class="card-value"><span id="humidity">--</span> %<span id="trend-hum" class="trend"></span></div>
             <div class="card-sub">Harmatpont: <strong id="dewpoint">--</strong> °C · <span id="fog-risk">--</span></div>
             <svg id="chart-hum" class="sparkline"></svg>
@@ -200,6 +308,7 @@
                 <!-- Légnyomás -->
         <div class="card">
             <div class="card-title">🌀 Légnyomás</div>
+            <button class="hist-btn" onclick="openHistory('press')">📈 Előzmények</button>
             <div class="card-value"><span id="pressure">--</span> hPa<span id="trend-press" class="trend"></span></div>
             <div class="card-sub">
                 3ó változás: <strong id="press-3h">--</strong> hPa<br>
@@ -212,6 +321,7 @@
         <!-- Szélsebesség -->
         <div class="card">
             <div class="card-title">🌬 Szélsebesség</div>
+            <button class="hist-btn" onclick="openHistory('wind')">📈 Előzmények</button>
             <div class="card-value"><span id="wind-speed">--</span> km/h<span id="trend-wind" class="trend"></span></div>
             <div class="card-sub">Széllökés: <strong id="wind-gust">--</strong> km/h</div>
             <svg id="chart-wind" class="sparkline"></svg>
@@ -220,6 +330,7 @@
                 <!-- Szélirány -->
         <div class="card">
             <div class="card-title">🧭 Szélirány</div>
+            <button class="hist-btn" onclick="openHistory('dir')">📈 Előzmények</button>
             <div class="card-value wind-dir-row">
                 <span id="wind-dir-text">--</span>
                 <span class="compass-badge" title="Szél fújásának iránya">
@@ -310,6 +421,23 @@
         
 
     </div>
+     <!-- Előzmények felugró ablak -->
+ <div id="history-modal" class="modal-overlay" onclick="if(event.target===this) closeHistory()">
+     <div class="modal-box">
+         <div class="modal-top">
+             <h2 id="modal-title">Előzmények</h2>
+             <button class="modal-close" onclick="closeHistory()">✕</button>
+         </div>
+         <div class="range-tabs">
+             <button id="tab-1d" class="range-tab active" onclick="switchHistoryRange('1d')">Ma (24 óra)</button>
+             <button id="tab-7d" class="range-tab" onclick="switchHistoryRange('7d')">Elmúlt 7 nap</button>
+         </div>
+         <div class="modal-stats" id="modal-stats"></div>
+         <svg id="modal-chart"></svg>
+     </div>
+ </div>
+
+
 
     <script>
         // ==========================================
@@ -552,7 +680,7 @@
             `;
         }
 
-
+        let dailyObservations = [];
         async function fetchDailyMinMax() {
             const base = "https://" + ["api", "weather", "com"].join(".") + "/v2/pws/observations/all/1day";
             const histUrl = `${base}?stationId=${STATION_ID}&format=json&units=m&apiKey=${API_KEY}`;
@@ -562,6 +690,7 @@
                 const data = await res.json();
                 const list = data.observations;
                 if (list && list.length > 0) {
+                    dailyObservations = list;
                     const temps = list.map(item => item.metric.tempAvg);
                     const minT = Math.min(...temps);
                     const maxT = Math.max(...temps);
@@ -726,6 +855,158 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
 
         fetchYearlyStats();
         setInterval(fetchYearlyStats, 1800000);
+                let weeklyObservations = [];
+        let currentHistoryType = 'temp';
+        let currentHistoryRange = '1d';
+
+        function closeHistory() {
+            document.getElementById('history-modal').style.display = 'none';
+        }
+
+        async function switchHistoryRange(range) {
+            currentHistoryRange = range;
+            document.getElementById('tab-1d').classList.toggle('active', range === '1d');
+            document.getElementById('tab-7d').classList.toggle('active', range === '7d');
+
+            if (range === '7d' && weeklyObservations.length === 0) {
+                document.getElementById('modal-stats').innerHTML = `<div>⏳ 7 napos adatok betöltése...</div>`;
+                const base = "https://" + ["api", "weather", "com"].join(".") + "/v2/pws/observations/hourly/7day";
+                const url7d = `${base}?stationId=${STATION_ID}&format=json&units=m&apiKey=${API_KEY}`;
+                try {
+                    const res = await fetch(url7d);
+                    if (res.ok) {
+                        const data = await res.json();
+                        weeklyObservations = data.observations || [];
+                    }
+                } catch (e) {}
+            }
+            renderHistoryChart();
+        }
+
+        function openHistory(type) {
+            currentHistoryType = type;
+            currentHistoryRange = '1d';
+            document.getElementById('tab-1d').classList.add('active');
+            document.getElementById('tab-7d').classList.remove('active');
+            document.getElementById('history-modal').style.display = 'flex';
+            renderHistoryChart();
+        }
+
+        function renderHistoryChart() {
+            const sourceList = (currentHistoryRange === '7d') ? weeklyObservations : dailyObservations;
+
+            if (!sourceList || sourceList.length === 0) {
+                document.getElementById('modal-stats').innerHTML = `<div>Nincs elérhető adat ehhez az időszakhoz.</div>`;
+                document.getElementById('modal-chart').innerHTML = "";
+                return;
+            }
+
+            const rangeLabel = (currentHistoryRange === '7d') ? "7 napos" : "Napi";
+            const configs = {
+                temp:  { title: `🌡 ${rangeLabel} hőmérséklet`, unit: "°C", color: "#f87171", getVal: i => i.metric.tempAvg },
+                rain:  { title: `☔ ${rangeLabel} csapadék (óra/periódus)`, unit: "mm", color: "#60a5fa", getVal: i => i.metric.precipTotal },
+                hum:   { title: `💧 ${rangeLabel} páratartalom`, unit: "%", color: "#38bdf8", getVal: i => i.humidityAvg },
+                press: { title: `🌀 ${rangeLabel} légnyomás`, unit: "hPa", color: "#a78bfa", getVal: i => i.metric.pressureMax },
+                wind:  { title: `🌬 ${rangeLabel} szélsebesség`, unit: "km/h", color: "#34d399", getVal: i => i.metric.windspeedAvg },
+                dir:   { title: `🧭 ${rangeLabel} szélirány (fok)`, unit: "°", color: "#fbbf24", getVal: i => i.winddirAvg }
+            };
+
+            const cfg = configs[currentHistoryType];
+            const validItems = sourceList.filter(i => i.metric && typeof cfg.getVal(i) === 'number');
+            const values = validItems.map(cfg.getVal);
+
+            // Időbélyeg formázása (24 órásnál: ÓÓ:PP, 7 naposnál: HH.NN ÓÓ:00)
+            const times = validItems.map(i => {
+                if (!i.obsTimeLocal) return "";
+                return (currentHistoryRange === '7d')
+                    ? i.obsTimeLocal.slice(5, 10).replace('-', '.') + ' ' + i.obsTimeLocal.slice(11, 13) + 'ó'
+                    : i.obsTimeLocal.slice(11, 16);
+            });
+
+            const minVal = Math.min(...values);
+            const maxVal = Math.max(...values);
+            const avgVal = values.reduce((a, b) => a + b, 0) / values.length;
+
+            document.getElementById('modal-title').innerText = cfg.title;
+
+            // Csapadéknál a középső statisztika az összesített csapadék legyen
+                        // Csapadéknál a pontos összesített csapadék kiszámítása
+            if (currentHistoryType === 'rain') {
+                let sumRain = 0;
+                if (currentHistoryRange === '7d') {
+                    // Naponta csak a napi csúcs (halmozott) értéket vesszük
+                    const dailyMaxes = {};
+                    validItems.forEach(item => {
+                        const dayKey = item.obsTimeLocal ? item.obsTimeLocal.slice(0, 10) : "";
+                        const val = item.metric.precipTotal || 0;
+                        if (!dailyMaxes[dayKey] || val > dailyMaxes[dayKey]) {
+                            dailyMaxes[dayKey] = val;
+                        }
+                    });
+                    sumRain = Object.values(dailyMaxes).reduce((a, b) => a + b, 0);
+                } else {
+                    sumRain = Math.max(...values);
+                }
+                document.getElementById('modal-stats').innerHTML = `
+                    <div>Összesen: <strong>${sumRain.toFixed(1)} mm</strong></div>
+                    <div>Max napi halmozott: <strong>${maxVal.toFixed(1)} mm</strong></div>
+                `;
+            } else {
+
+                document.getElementById('modal-stats').innerHTML = `
+                    <div>Minimum: <strong>${minVal.toFixed(1)} ${cfg.unit}</strong></div>
+                    <div>Átlag: <strong>${avgVal.toFixed(1)} ${cfg.unit}</strong></div>
+                    <div>Maximum: <strong>${maxVal.toFixed(1)} ${cfg.unit}</strong></div>
+                `;
+            }
+
+            // Nagy részletes grafikon rajzolása
+            const svg = document.getElementById('modal-chart');
+            const w = 660, h = 220, padL = 45, padR = 15, padT = 15, padB = 30;
+            const plotW = w - padL - padR;
+            const plotH = h - padT - padB;
+            const range = (maxVal - minVal) || 1;
+
+            const pts = values.map((v, idx) => {
+                const x = padL + (idx / Math.max(1, values.length - 1)) * plotW;
+                const y = padT + plotH - ((v - minVal) / range) * plotH;
+                return `${x.toFixed(1)},${y.toFixed(1)}`;
+            });
+
+            const linePath = `M ${pts.join(' L ')}`;
+            const areaPath = `${linePath} L ${padL + plotW},${padT + plotH} L ${padL},${padT + plotH} Z`;
+                        
+            const startTime = times.at(0) || "";
+            const midTime = times[Math.floor(times.length / 2)] || "";
+            const endTime = times.at(-1) || "";
+
+
+            svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+            svg.innerHTML = `
+                <defs>
+                    <linearGradient id="modalGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="${cfg.color}" stop-opacity="0.35"/>
+                        <stop offset="100%" stop-color="${cfg.color}" stop-opacity="0.0"/>
+                    </linearGradient>
+                </defs>
+                <line x1="${padL}" y1="${padT}" x2="${w - padR}" y2="${padT}" stroke="#334155" stroke-dasharray="4"/>
+                <text x="${padL - 8}" y="${padT + 4}" fill="#94a3b8" font-size="11" text-anchor="end">${maxVal.toFixed(1)}</text>
+                
+                <line x1="${padL}" y1="${padT + plotH / 2}" x2="${w - padR}" y2="${padT + plotH / 2}" stroke="#334155" stroke-dasharray="4"/>
+                <text x="${padL - 8}" y="${padT + plotH / 2 + 4}" fill="#94a3b8" font-size="11" text-anchor="end">${((maxVal + minVal) / 2).toFixed(1)}</text>
+                
+                <line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="#334155"/>
+                <text x="${padL - 8}" y="${padT + plotH + 4}" fill="#94a3b8" font-size="11" text-anchor="end">${minVal.toFixed(1)}</text>
+
+                <path d="${areaPath}" fill="url(#modalGrad)" />
+                <path d="${linePath}" fill="none" stroke="${cfg.color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+
+                <text x="${padL}" y="${h - 8}" fill="#94a3b8" font-size="11" text-anchor="start">${startTime}</text>
+                <text x="${padL + plotW / 2}" y="${h - 8}" fill="#94a3b8" font-size="11" text-anchor="middle">${midTime}</text>
+                <text x="${w - padR}" y="${h - 8}" fill="#94a3b8" font-size="11" text-anchor="end">${endTime}</text>
+            `;
+        }
+
 
 
         </script>
