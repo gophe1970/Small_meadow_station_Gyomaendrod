@@ -129,6 +129,13 @@
             <div class="card-sub">Hőérzet: <strong id="feels-like">--</strong> °C</div>
         </div>
 
+        <!-- Csapadék -->
+        <div class="card">
+            <div class="card-title">☔ Csapadék ma</div>
+            <div class="card-value"><span id="precip-total">--</span> mm</div>
+            <div class="card-sub">Intenzitás: <strong id="precip-rate">--</strong> mm/ó</div>
+        </div>
+
         <!-- Páratartalom -->
         <div class="card">
             <div class="card-title">💧 Páratartalom</div>
@@ -141,13 +148,6 @@
             <div class="card-title">🌀 Légnyomás</div>
             <div class="card-value"><span id="pressure">--</span> hPa<span id="trend-press" class="trend"></span></div>
             <div class="card-sub">3ó változás: <strong id="press-3h">--</strong> hPa</div>
-        </div>
-
-        <!-- Csapadék -->
-        <div class="card">
-            <div class="card-title">☔ Csapadék ma</div>
-            <div class="card-value"><span id="precip-total">--</span> mm</div>
-            <div class="card-sub">Intenzitás: <strong id="precip-rate">--</strong> mm/ó</div>
         </div>
 
         <!-- Szélsebesség -->
@@ -164,6 +164,13 @@
             <div class="card-sub">Irány: <strong id="wind-dir-deg">--</strong>° · Fő: <strong id="dom-wind">--</strong></div>
         </div>
 
+        <!-- 16. Napi max széllökés -->
+        <div class="card">
+            <div class="card-title">💨 Napi max lökés</div>
+            <div class="card-value"><span id="daily-max-gust">--</span> km/h</div>
+            <div class="card-sub" id="wind-beaufort">--</div>
+        </div>
+
         <!-- UV Index -->
         <div class="card">
             <div class="card-title">☀ UV index</div>
@@ -177,19 +184,22 @@
             <div class="card-value"><span id="solar">--</span> W/m²</div>
             <div class="card-sub">Napi csúcs: <strong id="max-solar">--</strong> W/m²</div>
         </div>
+
         <!-- Napkelte / Napnyugta -->
         <div class="card">
             <div class="card-title">🌅 Napkelte / Napnyugta</div>
             <div class="card-value" style="font-size: 1.6rem;"><span id="sunrise">--:--</span> / <span id="sunset">--:--</span></div>
             <div class="card-sub">Nappal hossza: <strong id="day-length">--</strong></div>
         </div>
+
         <!-- Holdfázis -->
         <div class="card">
             <div class="card-title">🌙 Holdfázis</div>
             <div class="card-value" style="font-size: 1.5rem;" id="moon-phase">--</div>
             <div class="card-sub">Megvilágítottság: <strong id="moon-illum">--</strong> %</div>
         </div>
-                <!-- Napi Min / Max hőmérséklet -->
+
+        <!-- Napi Min / Max hőmérséklet -->
         <div class="card">
             <div class="card-title">📊 Napi Min / Max</div>
             <div class="card-value" style="font-size: 1.6rem;"><span id="temp-min">--</span> / <span id="temp-max">--</span> °C</div>
@@ -202,19 +212,19 @@
             <div class="card-value" style="font-size: 1.4rem;" id="comfort-status">--</div>
             <div class="card-sub" id="comfort-sub">--</div>
         </div>
-                <!-- 13. Éves csapadékösszeg -->
-        <div class="card">
+        <!-- 13. Éves csapadékösszeg --> 
+            <div class="card">
             <div class="card-title">🌧️ Éves csapadék</div>
             <div class="card-value"><span id="yearly-rain">--</span> mm</div>
             <div class="card-sub">Idei összeg (<span id="current-year">--</span>)</div>
-        </div>
+        </div>     
 
         <!-- 14. Havi csapadék és esős napok -->
         <div class="card">
             <div class="card-title">📅 Havi csapadék</div>
             <div class="card-value"><span id="monthly-rain">--</span> mm</div>
             <div class="card-sub">Esős napok: <strong id="rainy-days">--</strong> nap</div>
-        </div>
+        </div>        
 
         <!-- 15. Éves Min / Max hőmérséklet -->
         <div class="card">
@@ -223,12 +233,8 @@
             <div class="card-sub">Idei szélsőértékek</div>
         </div>
 
-        <!-- 16. Napi max széllökés -->
-        <div class="card">
-            <div class="card-title">💨 Napi max lökés</div>
-            <div class="card-value"><span id="daily-max-gust">--</span> km/h</div>
-            <div class="card-sub" id="wind-beaufort">--</div>
-        </div>
+        
+        
 
     </div>
 
