@@ -101,6 +101,11 @@
             max-width: 1000px;
             width: 100%;
         }
+                .trend { font-size: 1.4rem; margin-left: 6px; vertical-align: middle; }
+        .trend-up { color: #f87171; }
+        .trend-down { color: #38bdf8; }
+        .trend-steady { color: #94a3b8; }
+
     </style>
 </head>
 <body>
@@ -119,21 +124,21 @@
         <!-- Hőmérséklet -->
         <div class="card">
             <div class="card-title">🌡 Hőmérséklet</div>
-            <div class="card-value"><span id="temp">--</span> °C</div>
+            <div class="card-value"><span id="temp">--</span> °C<span id="trend-temp" class="trend"></span></div>
             <div class="card-sub">Hőérzet: <strong id="feels-like">--</strong> °C</div>
         </div>
 
         <!-- Páratartalom -->
         <div class="card">
             <div class="card-title">💧 Páratartalom</div>
-            <div class="card-value"><span id="humidity">--</span> %</div>
+            <div class="card-value"><span id="humidity">--</span> %<span id="trend-hum" class="trend"></span></div>
             <div class="card-sub">Harmatpont: <strong id="dewpoint">--</strong> °C</div>
         </div>
 
         <!-- Légnyomás -->
         <div class="card">
             <div class="card-title">🌀 Légnyomás</div>
-            <div class="card-value"><span id="pressure">--</span> hPa</div>
+            <div class="card-value"><span id="pressure">--</span> hPa<span id="trend-press" class="trend"></span></div>
             <div class="card-sub">Relatív légnyomás</div>
         </div>
 
@@ -147,7 +152,7 @@
         <!-- Szélsebesség -->
         <div class="card">
             <div class="card-title">🌬 Szélsebesség</div>
-            <div class="card-value"><span id="wind-speed">--</span> km/h</div>
+            <div class="card-value"><span id="wind-speed">--</span> km/h<span id="trend-wind" class="trend"></span></div>
             <div class="card-sub">Széllökés: <strong id="wind-gust">--</strong> km/h</div>
         </div>
 
