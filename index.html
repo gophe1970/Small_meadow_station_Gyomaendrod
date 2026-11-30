@@ -139,6 +139,21 @@
             transition: transform 0.6s ease-out;
             line-height: 1;
         }
+        .uv-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 2px solid #34d399;
+            background: rgba(52, 211, 153, 0.12);
+            font-size: 1.5rem;
+            flex-shrink: 0;
+            margin-right: 16px;
+            transition: all 0.4s ease;
+        }
+
 
 
 
@@ -225,9 +240,13 @@
         <!-- UV Index -->
         <div class="card">
             <div class="card-title">☀ UV index</div>
-            <div class="card-value" id="uv">--</div>
+            <div class="card-value wind-dir-row">
+                <span id="uv">--</span>
+                <span id="uv-badge" class="uv-badge">😎</span>
+            </div>
             <div class="card-sub" id="uv-text">--</div>
         </div>
+
 
         <!-- Napsugárzás -->
         <div class="card">
@@ -368,6 +387,29 @@
                 const uvVal = obs.uv || 0;
                 document.getElementById('uv').innerText = uvVal.toFixed(1);
                 document.getElementById('uv-text').innerText = getUvCategory(uvVal);
+                const uvBadge = document.getElementById('uv-badge');
+                if (uvVal < 3) {
+                    uvBadge.innerText = "😎";
+                    uvBadge.style.borderColor = "#34d399";
+                    uvBadge.style.background = "rgba(52, 211, 153, 0.12)";
+                } else if (uvVal < 6) {
+                    uvBadge.innerText = "🧴";
+                    uvBadge.style.borderColor = "#facc15";
+                    uvBadge.style.background = "rgba(250, 204, 21, 0.15)";
+                } else if (uvVal < 8) {
+                    uvBadge.innerText = "👒";
+                    uvBadge.style.borderColor = "#fb923c";
+                    uvBadge.style.background = "rgba(251, 146, 60, 0.15)";
+                } else if (uvVal < 11) {
+                    uvBadge.innerText = "⛱️";
+                    uvBadge.style.borderColor = "#f87171";
+                    uvBadge.style.background = "rgba(248, 113, 113, 0.15)";
+                } else {
+                    uvBadge.innerText = "⚠️";
+                    uvBadge.style.borderColor = "#c084fc";
+                    uvBadge.style.background = "rgba(192, 132, 252, 0.15)";
+                }
+
 
                 document.getElementById('solar').innerText = obs.solarRadiation || 0;
 
