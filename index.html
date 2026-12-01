@@ -47,13 +47,16 @@
             width: 100%;
             max-width: 1000px;
         }
-        .card {
-            background-color: var(--card-bg);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 20px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
-        }
+            .card {
+         background: var(--card-bg);
+         border-radius: 16px;
+         padding: 20px;
+         box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+         border: 1px solid rgba(255, 255, 255, 0.05);
+         display: flex;
+         flex-direction: column;
+     }
+
         .card-title {
             color: var(--text-muted);
             font-size: 0.9rem;
@@ -106,13 +109,15 @@
         .trend-up { color: #f87171; }
         .trend-down { color: #38bdf8; }
         .trend-steady { color: #94a3b8; }
-                .sparkline {
-            width: 100%;
-            height: 36px;
-            margin-top: 10px;
-            display: block;
-            overflow: visible;
-        }
+                 .sparkline {
+         width: 100%;
+         height: 36px;
+         margin-top: auto;
+         padding-top: 14px;
+         display: block;
+         overflow: visible;
+     }
+
                .wind-dir-row {
             display: flex;
             align-items: center;
@@ -353,15 +358,17 @@
         </div>
 
 
-                <!-- 16. Napi max széllökés -->
+                  <!-- 16. Napi max széllökés -->
         <div class="card">
             <div class="card-title">💨 Napi max lökés</div>
+            <button class="hist-btn" onclick="openHistory('gust')">📈 Előzmények</button>
             <div class="card-value"><span id="daily-max-gust">--</span> km/h</div>
             <div class="card-sub">
                 <span id="wind-beaufort">--</span><br>
                 Éves csúcs: <strong id="yearly-max-gust">--</strong> km/h
             </div>
         </div>
+
 
 
         <!-- UV Index -->
@@ -991,8 +998,10 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
                 hum:   { title: `💧 ${rangeLabel} páratartalom`, unit: "%", color: "#38bdf8", getVal: i => i.humidityAvg },
                 press: { title: `🌀 ${rangeLabel} légnyomás`, unit: "hPa", color: "#a78bfa", getVal: i => i.metric.pressureMax },
                 wind:  { title: `🌬 ${rangeLabel} szélsebesség`, unit: "km/h", color: "#34d399", getVal: i => i.metric.windspeedAvg },
+                gust:  { title: `💨 ${rangeLabel} széllökések`, unit: "km/h", color: "#2dd4bf", getVal: i => i.metric.windgustHigh },
                 dir:   { title: `🧭 ${rangeLabel} szélirány (fok)`, unit: "°", color: "#fbbf24", getVal: i => i.winddirAvg }
             };
+
 
             const cfg = configs[currentHistoryType];
             const validItems = sourceList.filter(i => i.metric && typeof cfg.getVal(i) === 'number');
