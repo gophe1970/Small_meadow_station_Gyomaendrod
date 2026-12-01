@@ -286,13 +286,16 @@
             <svg id="chart-temp" class="sparkline"></svg>
         </div>
 
-        <!-- Napi Min / Max hőmérséklet -->
+                <!-- Napi Min / Max hőmérséklet -->
         <div class="card">
             <div class="card-title">📊 Napi Min / Max</div>
-            <div class="card-value" style="font-size: 1.85rem;"><span id="temp-min">--</span> / <span id="temp-max">--</span> °C</div>
+            <button class="hist-btn" onclick="openHistory('range')">📈 Előzmények</button>
+            <div class="card-value"><span id="temp-min">--</span> / <span id="temp-max">--</span> °C</div>
             <div class="card-sub">Hőingás: <strong id="temp-range">--</strong> °C</div>
-            <svg id="chart-minmax" class="sparkline" style="margin-top: 36px;"></svg>
+            <svg id="chart-minmax" class="sparkline"></svg>
         </div>
+
+
 
 
         <!-- Csapadék -->
@@ -350,12 +353,16 @@
         </div>
 
 
-        <!-- 16. Napi max széllökés -->
+                <!-- 16. Napi max széllökés -->
         <div class="card">
             <div class="card-title">💨 Napi max lökés</div>
             <div class="card-value"><span id="daily-max-gust">--</span> km/h</div>
-            <div class="card-sub" id="wind-beaufort">--</div>
+            <div class="card-sub">
+                <span id="wind-beaufort">--</span><br>
+                Éves csúcs: <strong id="yearly-max-gust">--</strong> km/h
+            </div>
         </div>
+
 
         <!-- UV Index -->
         <div class="card">
@@ -791,7 +798,10 @@ document.getElementById('dom-wind').innerText = topDir;
             const daysInCurrentMonth = new Date(year, currentMonth, 0).getDate();
             const dailyMonthTotals = new Array(daysInCurrentMonth).fill(0);
             let yearMinDate = "";
-            let yearMaxDate = "";            
+            let yearMaxDate = "";
+            let yearMaxGust = 0;
+            let yearMaxGustDate = "";
+           
 
             const requests = [];
             for (let m = 1; m <= currentMonth; m++) {
@@ -814,6 +824,8 @@ document.getElementById('dom-wind').innerText = topDir;
                 if (data && data.observations) {
                     data.observations.forEach(day => {
                         if (day.metric) {
+                          
+
                             // Csapadék összegzése
                            if (typeof day.metric.precipTotal === 'number') {
     totalYearRain += day.metric.precipTotal;
@@ -842,6 +854,11 @@ const dateStr = day.obsTimeLocal ? day.obsTimeLocal.slice(5, 10).replace('-', '.
 if (typeof day.metric.tempLow === 'number' && day.metric.tempLow < yearMinTemp) {
     yearMinTemp = day.metric.tempLow;
     yearMinDate = dateStr;
+}
+ // Éves csúcs széllökés keresése
+                           if (typeof day.metric.windgustHigh === 'number' && day.metric.windgustHigh > yearMaxGust) {
+    yearMaxGust = day.metric.windgustHigh;
+    yearMaxGustDate = dateStr;
 }
 if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp) {
     yearMaxTemp = day.metric.tempHigh;
@@ -910,6 +927,10 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
                 document.getElementById('yearly-min').innerText = yearMinTemp.toFixed(1);
                 document.getElementById('yearly-max').innerText = yearMaxTemp.toFixed(1);
                 document.getElementById('yearly-dates').innerText = `${yearMinDate} / ${yearMaxDate}`;
+            if (yearMaxGust > 0) {
+                document.getElementById('yearly-max-gust').innerText = `${yearMaxGust.toFixed(1)} (${yearMaxGustDate})`;
+}
+
 
             }
         }
@@ -965,6 +986,7 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
             const rangeLabel = (currentHistoryRange === '7d') ? "7 napos" : "Napi";
             const configs = {
                 temp:  { title: `🌡 ${rangeLabel} hőmérséklet`, unit: "°C", color: "#f87171", getVal: i => i.metric.tempAvg },
+                range: { title: `📊 ${rangeLabel} hőmérséklet és hőingás`, unit: "°C", color: "#fb923c", getVal: i => i.metric.tempAvg },
                 rain:  { title: `☔ ${rangeLabel} csapadék (óra/periódus)`, unit: "mm", color: "#60a5fa", getVal: i => i.metric.precipTotal },
                 hum:   { title: `💧 ${rangeLabel} páratartalom`, unit: "%", color: "#38bdf8", getVal: i => i.humidityAvg },
                 press: { title: `🌀 ${rangeLabel} légnyomás`, unit: "hPa", color: "#a78bfa", getVal: i => i.metric.pressureMax },
@@ -1015,7 +1037,7 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
             } else {
 
                 document.getElementById('modal-stats').innerHTML = `
-                    <div>Minimum: <strong>${minVal.toFixed(1)} ${cfg.unit}</strong></div>
+                    <div>(Hőingás: ${(maxVal - minVal).toFixed(1)} °C)Minimum: <strong>${minVal.toFixed(1)} ${cfg.unit}</strong></div>
                     <div>Átlag: <strong>${avgVal.toFixed(1)} ${cfg.unit}</strong></div>
                     <div>Maximum: <strong>${maxVal.toFixed(1)} ${cfg.unit}</strong></div>
                 `;
