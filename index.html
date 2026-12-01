@@ -286,6 +286,13 @@
             <svg id="chart-temp" class="sparkline"></svg>
         </div>
 
+        <!-- Napi Min / Max hőmérséklet -->
+        <div class="card">
+            <div class="card-title">📊 Napi Min / Max</div>
+            <div class="card-value" style="font-size: 1.6rem;"><span id="temp-min">--</span> / <span id="temp-max">--</span> °C</div>
+            <div class="card-sub">Hőingás: <strong id="temp-range">--</strong> °C</div>
+        </div>
+
         <!-- Csapadék -->
         <div class="card">
             <div class="card-title">☔ Csapadék a mai napon</div>
@@ -293,15 +300,6 @@
             <div class="card-value"><span id="precip-total">--</span> mm</div>
             <div class="card-sub">Intenzitás: <strong id="precip-rate">--</strong> mm/ó</div>
             <svg id="chart-rain" class="sparkline"></svg>
-        </div>
-
-        <!-- Páratartalom -->
-        <div class="card">
-            <div class="card-title">💧 Páratartalom</div>
-            <button class="hist-btn" onclick="openHistory('hum')">📈 Előzmények</button>
-            <div class="card-value"><span id="humidity">--</span> %<span id="trend-hum" class="trend"></span></div>
-            <div class="card-sub">Harmatpont: <strong id="dewpoint">--</strong> °C · <span id="fog-risk">--</span></div>
-            <svg id="chart-hum" class="sparkline"></svg>
         </div>
 
         <!-- Légnyomás -->
@@ -317,7 +315,16 @@
             <svg id="chart-press" class="sparkline"></svg>
         </div>
 
+        <!-- Páratartalom -->
+        <div class="card">
+            <div class="card-title">💧 Páratartalom</div>
+            <button class="hist-btn" onclick="openHistory('hum')">📈 Előzmények</button>
+            <div class="card-value"><span id="humidity">--</span> %<span id="trend-hum" class="trend"></span></div>
+            <div class="card-sub">Harmatpont: <strong id="dewpoint">--</strong> °C · <span id="fog-risk">--</span></div>
+            <svg id="chart-hum" class="sparkline"></svg>
+        </div>
 
+        
         <!-- Szélsebesség -->
         <div class="card">
             <div class="card-title">🌬 Szélsebesség</div>
@@ -380,19 +387,19 @@
             <div class="card-sub">Megvilágítottság: <strong id="moon-illum">--</strong> %</div>
         </div>
 
-        <!-- Napi Min / Max hőmérséklet -->
-        <div class="card">
-            <div class="card-title">📊 Napi Min / Max</div>
-            <div class="card-value" style="font-size: 1.6rem;"><span id="temp-min">--</span> / <span id="temp-max">--</span> °C</div>
-            <div class="card-sub">Hőingás: <strong id="temp-range">--</strong> °C</div>
-        </div>
-
         <!-- Időjárási állapot / Figyelmeztetés -->
         <div class="card">
             <div class="card-title">📋 Kényelmi index</div>
             <div class="card-value" style="font-size: 1.4rem;" id="comfort-status">--</div>
             <div class="card-sub" id="comfort-sub">--</div>
-        </div>             
+        </div>  
+
+        <!-- 15. Éves Min / Max hőmérséklet -->
+        <div class="card">
+            <div class="card-title">🌡️ Éves Min / Max</div>
+            <div class="card-value" style="font-size: 1.6rem;"><span id="yearly-min">--</span> / <span id="yearly-max">--</span> °C</div>
+            <div class="card-sub">Dátum: <strong id="yearly-dates">--.--. / --.--.</strong></div>
+            </div>       
     
 
         <!-- 14. Havi csapadék és esős napok -->
@@ -401,8 +408,7 @@
             <div class="card-value"><span id="monthly-rain">--</span> mm</div>
             <div class="card-sub">Esős napok: <strong id="rainy-days">--</strong> nap</div>
             <svg id="chart-monthly-rain" class="sparkline"></svg>
-        </div>
- 
+        </div> 
 
         <!-- 13. Éves csapadékösszeg -->
         <div class="card">
@@ -410,20 +416,9 @@
             <div class="card-value"><span id="yearly-rain">--</span> mm</div>
             <div class="card-sub"><span id="current-year">--</span> · Esős napok: <strong id="yearly-rainy-days">--</strong> nap</div>
             <svg id="chart-yearly-rain" class="sparkline"></svg>
-        </div>
-     
-
-                <!-- 15. Éves Min / Max hőmérséklet -->
-        <div class="card">
-            <div class="card-title">🌡️ Éves Min / Max</div>
-            <div class="card-value" style="font-size: 1.6rem;"><span id="yearly-min">--</span> / <span id="yearly-max">--</span> °C</div>
-            <div class="card-sub">Dátum: <strong id="yearly-dates">--.--. / --.--.</strong></div>
-            </div>
-
-
-        
-        
-
+        </div>     
+      
+       
     </div>
      <!-- Előzmények felugró ablak -->
  <div id="history-modal" class="modal-overlay" onclick="if(event.target===this) closeHistory()">
