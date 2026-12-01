@@ -158,15 +158,21 @@
             margin-right: 16px;
             transition: all 0.4s ease;
         }
-                .card-header-row {
+                  .card-header-row {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
             margin-bottom: 10px;
+            width: 100%;
+            box-sizing: border-box;
         }
         .card-header-row .card-title {
             margin-bottom: 0;
+            font-size: 0.85rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
         .range-tabs {
             display: flex;
@@ -193,11 +199,13 @@
             background: rgba(56, 189, 248, 0.12);
             border: 1px solid rgba(56, 189, 248, 0.3);
             color: #38bdf8;
-            border-radius: 8px;
-            padding: 3px 8px;
-            font-size: 0.75rem;
+            border-radius: 6px;
+            padding: 2px 6px;
+            font-size: 0.7rem;
             cursor: pointer;
             transition: all 0.2s;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
         .hist-btn:hover {
             background: rgba(56, 189, 248, 0.25);
@@ -284,8 +292,10 @@
     <div class="grid">
         <!-- Hőmérséklet -->
         <div class="card">
+            <div class="card-header-row">
             <div class="card-title">🌡 Hőmérséklet</div>
-            <button class="hist-btn" onclick="openHistory('temp')">📈 Előzmények</button>
+            <button class="hist-btn" onclick="openHistory('temp')">📈 Előzmény</button>
+            </div>
             <div class="card-value"><span id="temp">--</span> °C<span id="trend-temp" class="trend"></span></div>
             <div class="card-sub">Hőérzet: <strong id="feels-like">--</strong> °C</div>
             <svg id="chart-temp" class="sparkline"></svg>
@@ -293,8 +303,10 @@
 
                 <!-- Napi Min / Max hőmérséklet -->
         <div class="card">
+            <div class="card-header-row">
             <div class="card-title">📊 Napi Min/Max</div>
-            <button class="hist-btn" onclick="openHistory('range')">📈 Előzmények</button>
+            <button class="hist-btn" onclick="openHistory('range')">📈 Előzmény</button>
+            </div>
             <div class="card-value"><span id="temp-min">--</span> / <span id="temp-max">--</span> °C</div>
             <div class="card-sub">Hőingás: <strong id="temp-range">--</strong> °C</div>
             <svg id="chart-minmax" class="sparkline"></svg>
@@ -305,18 +317,21 @@
 
         <!-- Csapadék -->
         <div class="card">
+            <div class="card-header-row">
             <div class="card-title">☔ Csapadék</div>
-            <button class="hist-btn" onclick="openHistory('rain')">📈 Előzmények</button>
+            <button class="hist-btn" onclick="openHistory('rain')">📈 Előzmény</button>
+            </div>
             <div class="card-value"><span id="precip-total">--</span> mm</div>
             <div class="card-sub">Intenzitás: <strong id="precip-rate">--</strong> mm/ó</div>
             <svg id="chart-rain" class="sparkline"></svg>
         </div>
 
-        <!-- Légnyomás -->
-                <!-- Légnyomás -->
-        <div class="card">
+        <!-- Légnyomás -->                
+            <div class="card">
+            <div class="card-header-row">
             <div class="card-title">🌀 Légnyomás</div>
-            <button class="hist-btn" onclick="openHistory('press')">📈 Előzmények</button>
+            <button class="hist-btn" onclick="openHistory('press')">📈 Előzmény</button>
+            </div>
             <div class="card-value"><span id="pressure">--</span> hPa<span id="trend-press" class="trend"></span></div>
             <div class="card-sub">
                 3ó változás: <strong id="press-3h">--</strong> hPa<br>
@@ -327,8 +342,10 @@
 
         <!-- Páratartalom -->
         <div class="card">
+            <div class="card-header-row">
             <div class="card-title">💧 Páratartalom</div>
-            <button class="hist-btn" onclick="openHistory('hum')">📈 Előzmények</button>
+            <button class="hist-btn" onclick="openHistory('hum')">📈 Előzmény</button>
+            </div>
             <div class="card-value"><span id="humidity">--</span> %<span id="trend-hum" class="trend"></span></div>
             <div class="card-sub">Harmatpont: <strong id="dewpoint">--</strong> °C · <span id="fog-risk">--</span></div>
             <svg id="chart-hum" class="sparkline"></svg>
@@ -337,8 +354,10 @@
         
         <!-- Szélsebesség -->
         <div class="card">
+            <div class="card-header-row">
             <div class="card-title">🌬 Szélsebesség</div>
-            <button class="hist-btn" onclick="openHistory('wind')">📈 Előzmények</button>
+            <button class="hist-btn" onclick="openHistory('wind')">📈 Előzmény</button>
+            </div>
             <div class="card-value"><span id="wind-speed">--</span> km/h<span id="trend-wind" class="trend"></span></div>
             <div class="card-sub">Széllökés: <strong id="wind-gust">--</strong> km/h</div>
             <svg id="chart-wind" class="sparkline"></svg>
@@ -346,8 +365,10 @@
 
                 <!-- Szélirány -->
         <div class="card">
+            <div class="card-header-row">
             <div class="card-title">🧭 Szélirány</div>
-            <button class="hist-btn" onclick="openHistory('dir')">📈 Előzmények</button>
+            <button class="hist-btn" onclick="openHistory('dir')">📈 Előzmény</button>
+            </div>
             <div class="card-value wind-dir-row">
                 <span id="wind-dir-text">--</span>
                 <span class="compass-badge" title="Szél fújásának iránya">
@@ -360,8 +381,10 @@
 
                   <!-- 16. Napi max széllökés -->
         <div class="card">
+            <div class="card-header-row">
             <div class="card-title">💨 Napi max lökés</div>
-            <button class="hist-btn" onclick="openHistory('gust')">📈 Előzmények</button>
+            <button class="hist-btn" onclick="openHistory('gust')">📈 Előzmény</button>
+            </div>
             <div class="card-value"><span id="daily-max-gust">--</span> km/h</div>
             <div class="card-sub">
                 <span id="wind-beaufort">--</span><br>
@@ -450,6 +473,7 @@
          <div class="modal-stats" id="modal-stats"></div>
          <svg id="modal-chart"></svg>
      </div>
+
  </div>
 
 
