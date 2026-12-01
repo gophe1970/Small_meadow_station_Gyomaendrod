@@ -289,9 +289,11 @@
         <!-- Napi Min / Max hőmérséklet -->
         <div class="card">
             <div class="card-title">📊 Napi Min / Max</div>
-            <div class="card-value" style="font-size: 1.6rem;"><span id="temp-min">--</span> / <span id="temp-max">--</span> °C</div>
+            <div class="card-value" style="font-size: 1.85rem;"><span id="temp-min">--</span> / <span id="temp-max">--</span> °C</div>
             <div class="card-sub">Hőingás: <strong id="temp-range">--</strong> °C</div>
+            <svg id="chart-minmax" class="sparkline" style="margin-top: 36px;"></svg>
         </div>
+
 
         <!-- Csapadék -->
         <div class="card">
@@ -1066,6 +1068,78 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
             `;
 
             }
+        // 7 napos Napi Min / Max sávdiagram kirajzolása
+        async function drawWeeklyMinMaxChart() {
+            const svg = document.getElementById('chart-minmax');
+            if (!svg) return;
+
+            const base = "https://" + ["api", "weather", "com"].join(".") + "/v2/pws/observations/hourly/7day";
+            const url7d = `${base}?stationId=${STATION_ID}&format=json&units=m&apiKey=${API_KEY}`;
+
+            try {
+                const res = await fetch(url7d);
+                if (!res.ok) return;
+                const data = await res.json();
+                const list = data.observations || [];
+                if (list.length === 0) return;
+
+                // Napokra bontás (Min és Max keresése naponta)
+                const daysMap = {};
+                list.forEach(item => {
+                    if (!item.obsTimeLocal || !item.metric) return;
+                    const dayKey = item.obsTimeLocal.slice(5, 10).replace('-', '.') + '.';
+                    const low = item.metric.tempLow ?? item.metric.tempAvg;
+                    const high = item.metric.tempHigh ?? item.metric.tempAvg;
+                    if (typeof low !== 'number' || typeof high !== 'number') return;
+
+                    if (!daysMap[dayKey]) {
+                        daysMap[dayKey] = { min: low, max: high };
+                    } else {
+                        if (low < daysMap[dayKey].min) daysMap[dayKey].min = low;
+                        if (high > daysMap[dayKey].max) daysMap[dayKey].max = high;
+                    }
+                });
+
+                const entries = Object.entries(daysMap).slice(-7);
+                if (entries.length === 0) return;
+
+                const allMins = entries.map(e => e[1].min);
+                const allMaxs = entries.map(e => e[1].max);
+                const globalMin = Math.min(...allMins);
+                const globalMax = Math.max(...allMaxs);
+                const range = (globalMax - globalMin) || 1;
+
+                const width = 200, height = 36, pad = 3;
+                const colW = width / entries.length;
+
+                let bars = `
+                    <defs>
+                        <linearGradient id="minmaxGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#f87171"/>
+                            <stop offset="100%" stop-color="#38bdf8"/>
+                        </linearGradient>
+                    </defs>
+                `;
+
+                entries.forEach(([dateStr, vals], idx) => {
+                    const yTop = pad + ((globalMax - vals.max) / range) * (height - pad * 2);
+                    const yBot = pad + ((globalMax - vals.min) / range) * (height - pad * 2);
+                    const barH = Math.max(4, yBot - yTop);
+                    const x = idx * colW + colW * 0.25;
+                    const w = colW * 0.5;
+
+                    bars += `<rect x="${x.toFixed(1)}" y="${yTop.toFixed(1)}" width="${w.toFixed(1)}" height="${barH.toFixed(1)}" rx="3" fill="url(#minmaxGrad)"><title>${dateStr}: ${vals.min.toFixed(1)} °C / ${vals.max.toFixed(1)} °C</title></rect>`;
+                });
+
+                svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+                svg.setAttribute('preserveAspectRatio', 'none');
+                svg.innerHTML = bars;
+            } catch (e) {}
+        }
+
+        drawWeeklyMinMaxChart();
+        setInterval(drawWeeklyMinMaxChart, 1800000);
+
 
 
 
