@@ -270,10 +270,26 @@
             height: 240px;
             display: block;
         }
-
-
-
-
+        .chart-wrapper {
+            position: relative;
+            width: 100%;
+        }
+        .chart-tooltip {
+            display: none;
+            position: absolute;
+            top: 8px;
+            background: #0f172a;
+            border: 1px solid #38bdf8;
+            color: #f8fafc;
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            pointer-events: none;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+            z-index: 10;
+        }
 
     </style>
 </head>
@@ -471,7 +487,11 @@
              <button id="tab-7d" class="range-tab" onclick="switchHistoryRange('7d')">Elmúlt 7 nap</button>
          </div>
          <div class="modal-stats" id="modal-stats"></div>
-         <svg id="modal-chart"></svg>
+                     <div class="chart-wrapper">
+                <div id="chart-tooltip" class="chart-tooltip"></div>
+                <svg id="modal-chart"></svg>
+            </div>
+
      </div>
 
  </div>
@@ -682,8 +702,8 @@
             }
         }
 
-        // Minigrafikon (sparkline) kirajzolása SVG-vel
-        function drawSparkline(svgId, values, strokeColor) {
+                // Minigrafikon (sparkline) kirajzolása interaktív érték-kijelzéssel
+        function drawSparkline(svgId, values, strokeColor, times = [], unit = "") {
             const svg = document.getElementById(svgId);
             if (!svg || !values || values.length < 2) return;
 
@@ -695,18 +715,20 @@
             const max = Math.max(...values);
             const range = (max - min) || 1;
 
-            const points = values.map((val, idx) => {
+            const coords = values.map((val, idx) => {
                 const x = (idx / (values.length - 1)) * width;
                 const y = height - pad - ((val - min) / range) * (height - pad * 2);
-                return `${x.toFixed(1)},${y.toFixed(1)}`;
+                return { x, y, val, time: times[idx] || "" };
             });
 
+            const points = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`);
             const linePath = `M ${points.join(' L ')}`;
             const areaPath = `${linePath} L ${width},${height} L 0,${height} Z`;
             const gradId = `grad-${svgId}`;
 
             svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
             svg.setAttribute('preserveAspectRatio', 'none');
+            svg.style.cursor = 'crosshair';
             svg.innerHTML = `
                 <defs>
                     <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
@@ -716,8 +738,60 @@
                 </defs>
                 <path d="${areaPath}" fill="url(#${gradId})" />
                 <path d="${linePath}" fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                <circle class="sp-dot" cx="0" cy="0" r="3" fill="${strokeColor}" stroke="#0f172a" stroke-width="1.5" style="display:none;"/>
             `;
+
+            // Lebegő buborék létrehozása a kártyán belül, ha még nincs
+            const card = svg.closest('.card');
+            if (card) {
+                card.style.position = 'relative';
+                let tip = card.querySelector('.sp-tooltip');
+                if (!tip) {
+                    tip = document.createElement('div');
+                    tip.className = 'sp-tooltip';
+                    tip.style.cssText = 'display:none; position:absolute; bottom:46px; background:#0f172a; border:1px solid #38bdf8; color:#f8fafc; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:600; pointer-events:none; white-space:nowrap; box-shadow:0 4px 10px rgba(0,0,0,0.5); z-index:20;';
+                    card.appendChild(tip);
+                }
+
+                const dot = svg.querySelector('.sp-dot');
+
+                const onMove = (clientX) => {
+                    const rect = svg.getBoundingClientRect();
+                    if (!rect.width) return;
+                    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+                    const idx = Math.round(ratio * (coords.length - 1));
+                    const pt = coords[idx];
+                    if (!pt) return;
+
+                    dot.setAttribute('cx', pt.x.toFixed(1));
+                    dot.setAttribute('cy', pt.y.toFixed(1));
+                    dot.style.display = 'block';
+
+                    tip.innerText = `${pt.time} · ${pt.val.toFixed(1)} ${unit}`;
+                    tip.style.display = 'block';
+
+                    const pct = ratio * 100;
+                    if (pct > 65) {
+                        tip.style.left = 'auto';
+                        tip.style.right = '12px';
+                    } else if (pct < 25) {
+                        tip.style.right = 'auto';
+                        tip.style.left = '12px';
+                    } else {
+                        tip.style.right = 'auto';
+                        tip.style.left = `calc(${pct}% - 45px)`;
+                    }
+                };
+
+                svg.onmousemove = (e) => onMove(e.clientX);
+                svg.ontouchmove = (e) => { if (e.touches && e.touches[0]) onMove(e.touches[0].clientX); };
+                svg.onmouseleave = () => {
+                    dot.style.display = 'none';
+                    tip.style.display = 'none';
+                };
+            }
         }
+
 
         let dailyObservations = [];
         async function fetchDailyMinMax() {
@@ -796,12 +870,13 @@ list.forEach(item => {
     }
 });
 document.getElementById('dom-wind').innerText = topDir;
-                    // Napi minigrafikonok kirajzolása
-                    drawSparkline('chart-temp', list.map(i => i.metric.tempAvg), '#f87171');
-                    drawSparkline('chart-hum', list.map(i => i.humidityAvg), '#38bdf8');
-                    drawSparkline('chart-press', list.map(i => i.metric.pressureMax), '#a78bfa');
-                    drawSparkline('chart-wind', list.map(i => i.metric.windspeedAvg), '#34d399');
-                    drawSparkline('chart-rain', list.map(i => i.metric.precipRate || 0), '#60a5fa');
+                                        // Napi minigrafikonok kirajzolása időponttal és mértékegységgel
+                    const sparkTimes = list.map(i => i.obsTimeLocal ? i.obsTimeLocal.slice(11, 16) : "");
+                    drawSparkline('chart-temp', list.map(i => i.metric.tempAvg), '#f87171', sparkTimes, '°C');
+                    drawSparkline('chart-hum', list.map(i => i.humidityAvg), '#38bdf8', sparkTimes, '%');
+                    drawSparkline('chart-press', list.map(i => i.metric.pressureMax), '#a78bfa', sparkTimes, 'hPa');
+                    drawSparkline('chart-wind', list.map(i => i.metric.windspeedAvg), '#34d399', sparkTimes, 'km/h');
+                    drawSparkline('chart-rain', list.map(i => i.metric.precipRate || 0), '#60a5fa', sparkTimes, 'mm/ó');
 
 
 
@@ -994,6 +1069,63 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
                 } catch (e) {}
             }
             renderHistoryChart();
+            // Interaktív kurzorkövetés (egér és érintőképernyő)
+            svg.innerHTML += `
+                <line id="hover-line" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3" style="display:none;"/>
+                <circle id="hover-dot" cx="0" cy="0" r="4.5" fill="${cfg.color}" stroke="#0f172a" stroke-width="2" style="display:none;"/>
+            `;
+
+            const tooltip = document.getElementById('chart-tooltip');
+            const hoverLine = document.getElementById('hover-line');
+            const hoverDot = document.getElementById('hover-dot');
+            if (tooltip) tooltip.style.display = 'none';
+
+            function handleMove(clientX) {
+                const rect = svg.getBoundingClientRect();
+                if (!rect.width || coords.length === 0) return;
+
+                const svgX = ((clientX - rect.left) / rect.width) * w;
+                const clampedX = Math.max(padL, Math.min(padL + plotW, svgX));
+                const ratio = (clampedX - padL) / plotW;
+                const idx = Math.round(ratio * (coords.length - 1));
+                const pt = coords[idx];
+                if (!pt) return;
+
+                hoverLine.setAttribute('x1', pt.x.toFixed(1));
+                hoverLine.setAttribute('x2', pt.x.toFixed(1));
+                hoverLine.style.display = 'block';
+
+                hoverDot.setAttribute('cx', pt.x.toFixed(1));
+                hoverDot.setAttribute('cy', pt.y.toFixed(1));
+                hoverDot.style.display = 'block';
+
+                tooltip.innerText = `${pt.time}  ·  ${pt.val.toFixed(1)} ${cfg.unit}`;
+                tooltip.style.display = 'block';
+
+                // Buborék pozicionálása úgy, hogy ne lógjon ki a szélén
+                const pct = (pt.x / w) * 100;
+                if (pct > 70) {
+                    tooltip.style.left = 'auto';
+                    tooltip.style.right = '10px';
+                } else if (pct < 20) {
+                    tooltip.style.right = 'auto';
+                    tooltip.style.left = '10px';
+                } else {
+                    tooltip.style.right = 'auto';
+                    tooltip.style.left = `calc(${pct}% - 55px)`;
+                }
+            }
+
+            svg.onmousemove = (e) => handleMove(e.clientX);
+            svg.ontouchmove = (e) => {
+                if (e.touches && e.touches.length > 0) handleMove(e.touches[0].clientX);
+            };
+            svg.onmouseleave = () => {
+                hoverLine.style.display = 'none';
+                hoverDot.style.display = 'none';
+                tooltip.style.display = 'none';
+            };
+
         }
 
         function openHistory(type) {
@@ -1005,7 +1137,7 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
             renderHistoryChart();
         }
 
-        function renderHistoryChart() {
+                function renderHistoryChart() {
             const sourceList = (currentHistoryRange === '7d') ? weeklyObservations : dailyObservations;
 
             if (!sourceList || sourceList.length === 0) {
@@ -1018,7 +1150,7 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
             const configs = {
                 temp:  { title: `🌡 ${rangeLabel} hőmérséklet`, unit: "°C", color: "#f87171", getVal: i => i.metric.tempAvg },
                 range: { title: `📊 ${rangeLabel} hőmérséklet és hőingás`, unit: "°C", color: "#fb923c", getVal: i => i.metric.tempAvg },
-                rain:  { title: `☔ ${rangeLabel} csapadék (óra/periódus)`, unit: "mm", color: "#60a5fa", getVal: i => i.metric.precipTotal },
+                rain:  { title: `☔ ${rangeLabel} csapadék`, unit: "mm", color: "#60a5fa", getVal: i => i.metric.precipTotal },
                 hum:   { title: `💧 ${rangeLabel} páratartalom`, unit: "%", color: "#38bdf8", getVal: i => i.humidityAvg },
                 press: { title: `🌀 ${rangeLabel} légnyomás`, unit: "hPa", color: "#a78bfa", getVal: i => i.metric.pressureMax },
                 wind:  { title: `🌬 ${rangeLabel} szélsebesség`, unit: "km/h", color: "#34d399", getVal: i => i.metric.windspeedAvg },
@@ -1026,12 +1158,10 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
                 dir:   { title: `🧭 ${rangeLabel} szélirány (fok)`, unit: "°", color: "#fbbf24", getVal: i => i.winddirAvg }
             };
 
-
             const cfg = configs[currentHistoryType];
             const validItems = sourceList.filter(i => i.metric && typeof cfg.getVal(i) === 'number');
             const values = validItems.map(cfg.getVal);
 
-            // Időbélyeg formázása (24 órásnál: ÓÓ:PP, 7 naposnál: HH.NN ÓÓ:00)
             const times = validItems.map(i => {
                 if (!i.obsTimeLocal) return "";
                 return (currentHistoryRange === '7d')
@@ -1045,12 +1175,9 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
 
             document.getElementById('modal-title').innerText = cfg.title;
 
-            // Csapadéknál a középső statisztika az összesített csapadék legyen
-                        // Csapadéknál a pontos összesített csapadék kiszámítása
             if (currentHistoryType === 'rain') {
                 let sumRain = 0;
                 if (currentHistoryRange === '7d') {
-                    // Naponta csak a napi csúcs (halmozott) értéket vesszük
                     const dailyMaxes = {};
                     validItems.forEach(item => {
                         const dayKey = item.obsTimeLocal ? item.obsTimeLocal.slice(0, 10) : "";
@@ -1068,34 +1195,32 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
                     <div>Max napi halmozott: <strong>${maxVal.toFixed(1)} mm</strong></div>
                 `;
             } else {
-
+                const rangeInfo = (currentHistoryType === 'range') ? ` (Hőingás: ${(maxVal - minVal).toFixed(1)} °C)` : "";
                 document.getElementById('modal-stats').innerHTML = `
-                    <div>(Hőingás: ${(maxVal - minVal).toFixed(1)} °C)Minimum: <strong>${minVal.toFixed(1)} ${cfg.unit}</strong></div>
+                    <div>Minimum: <strong>${minVal.toFixed(1)} ${cfg.unit}</strong></div>
                     <div>Átlag: <strong>${avgVal.toFixed(1)} ${cfg.unit}</strong></div>
-                    <div>Maximum: <strong>${maxVal.toFixed(1)} ${cfg.unit}</strong></div>
+                    <div>Maximum: <strong>${maxVal.toFixed(1)} ${cfg.unit}</strong>${rangeInfo}</div>
                 `;
             }
 
-            // Nagy részletes grafikon rajzolása
             const svg = document.getElementById('modal-chart');
             const w = 660, h = 220, padL = 45, padR = 15, padT = 15, padB = 30;
             const plotW = w - padL - padR;
             const plotH = h - padT - padB;
             const range = (maxVal - minVal) || 1;
 
-            const pts = values.map((v, idx) => {
+            const coords = values.map((v, idx) => {
                 const x = padL + (idx / Math.max(1, values.length - 1)) * plotW;
                 const y = padT + plotH - ((v - minVal) / range) * plotH;
-                return `${x.toFixed(1)},${y.toFixed(1)}`;
+                return { x, y, val: v, time: times[idx] || "" };
             });
 
+            const pts = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`);
             const linePath = `M ${pts.join(' L ')}`;
             const areaPath = `${linePath} L ${padL + plotW},${padT + plotH} L ${padL},${padT + plotH} Z`;
-                        
             const startTime = times.at(0) || "";
             const midTime = times[Math.floor(times.length / 2)] || "";
             const endTime = times.at(-1) || "";
-
 
             svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
             svg.innerHTML = `
@@ -1120,9 +1245,68 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
                 <text x="${padL}" y="${h - 8}" fill="#94a3b8" font-size="11" text-anchor="start">${startTime}</text>
                 <text x="${padL + plotW / 2}" y="${h - 8}" fill="#94a3b8" font-size="11" text-anchor="middle">${midTime}</text>
                 <text x="${w - padR}" y="${h - 8}" fill="#94a3b8" font-size="11" text-anchor="end">${endTime}</text>
+
+                <line id="hover-line" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3" style="display:none;"/>
+                <circle id="hover-dot" cx="0" cy="0" r="4.5" fill="${cfg.color}" stroke="#0f172a" stroke-width="2" style="display:none;"/>
             `;
 
+            const tooltip = document.getElementById('chart-tooltip');
+            const hoverLine = document.getElementById('hover-line');
+            const hoverDot = document.getElementById('hover-dot');
+            if (tooltip) tooltip.style.display = 'none';
+
+            function handleMove(clientX) {
+                const rect = svg.getBoundingClientRect();
+                if (!rect.width || coords.length === 0) return;
+
+                const svgX = ((clientX - rect.left) / rect.width) * w;
+                const clampedX = Math.max(padL, Math.min(padL + plotW, svgX));
+                const ratio = (clampedX - padL) / plotW;
+                const idx = Math.round(ratio * (coords.length - 1));
+                const pt = coords[idx];
+                if (!pt) return;
+
+                hoverLine.setAttribute('x1', pt.x.toFixed(1));
+                hoverLine.setAttribute('x2', pt.x.toFixed(1));
+                hoverLine.style.display = 'block';
+
+                hoverDot.setAttribute('cx', pt.x.toFixed(1));
+                hoverDot.setAttribute('cy', pt.y.toFixed(1));
+                hoverDot.style.display = 'block';
+
+                if (tooltip) {
+                    tooltip.innerText = `${pt.time}  ·  ${pt.val.toFixed(1)} ${cfg.unit}`;
+                    tooltip.style.display = 'block';
+
+                    const pct = (pt.x / w) * 100;
+                    if (pct > 70) {
+                        tooltip.style.left = 'auto';
+                        tooltip.style.right = '10px';
+                    } else if (pct < 20) {
+                        tooltip.style.right = 'auto';
+                        tooltip.style.left = '10px';
+                    } else {
+                        tooltip.style.right = 'auto';
+                        tooltip.style.left = `calc(${pct}% - 55px)`;
+                    }
+                }
             }
+
+            svg.onmousemove = (e) => handleMove(e.clientX);
+            svg.ontouchmove = (e) => {
+                if (e.touches && e.touches.length > 0) handleMove(e.touches[0].clientX);
+            };
+            svg.onmouseleave = () => {
+                hoverLine.style.display = 'none';
+                hoverDot.style.display = 'none';
+                if (tooltip) tooltip.style.display = 'none';
+            };
+        }
+
+
+        drawWeeklyMinMaxChart();
+        setInterval(drawWeeklyMinMaxChart, 1800000);
+
         // 7 napos Napi Min / Max sávdiagram kirajzolása
         async function drawWeeklyMinMaxChart() {
             const svg = document.getElementById('chart-minmax');
@@ -1138,7 +1322,6 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
                 const list = data.observations || [];
                 if (list.length === 0) return;
 
-                // Napokra bontás (Min és Max keresése naponta)
                 const daysMap = {};
                 list.forEach(item => {
                     if (!item.obsTimeLocal || !item.metric) return;
