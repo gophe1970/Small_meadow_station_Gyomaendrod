@@ -124,25 +124,15 @@
             justify-content: space-between;
             width: 100%;
         }
-                .compass-badge {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 48px;
-            height: 48px;
-            border-radius: 50%;
-            border: 2px solid #38bdf8;
-            background: rgba(56, 189, 248, 0.12);
+                             .compass-dial {
+            width: 96px;
+            height: 96px;
             flex-shrink: 0;
-            margin-right: 16px;
+            margin-right: 4px;
         }
-
-        .compass-arrow {
-            display: inline-block;
-            font-size: 1.7rem;
-            color: #38bdf8;
+        #wind-pointer {
             transition: transform 0.6s ease-out;
-            line-height: 1;
+            transform-origin: 50px 50px;
         }
         .uv-badge {
             display: inline-flex;
@@ -379,20 +369,44 @@
             <svg id="chart-wind" class="sparkline"></svg>
         </div>
 
-                <!-- Szélirány -->
+                               <!-- Szélirány -->
         <div class="card">
             <div class="card-header-row">
-            <div class="card-title">🧭 Szélirány</div>
-            <button class="hist-btn" onclick="openHistory('dir')">📈 Előzmény</button>
+                <div class="card-title">🧭 Szélirány</div>
+                <button class="hist-btn" onclick="openHistory('dir')">📈 Előzmény</button>
             </div>
             <div class="card-value wind-dir-row">
                 <span id="wind-dir-text">--</span>
-                <span class="compass-badge" title="Szél fújásának iránya">
-                    <span id="wind-arrow" class="compass-arrow">⬆</span>
-                </span>
+                <svg class="compass-dial" viewBox="0 0 100 100" title="Szélirány">
+                    <!-- Háttérkör -->
+                    <circle cx="50" cy="50" r="41" fill="rgba(255, 255, 255, 0.04)" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1"/>
+                    
+                    <!-- Finom 5 fokos rovátkák (72 db) -->
+                    <circle cx="50" cy="50" r="38" fill="none" stroke="#64748b" stroke-width="5" stroke-dasharray="0.9 2.416"/>
+                    <!-- 30 fokos erősebb osztások (12 db) -->
+                    <circle cx="50" cy="50" r="37.5" fill="none" stroke="#cbd5e1" stroke-width="6.5" stroke-dasharray="1.4 18.496" transform="rotate(-90 50 50)"/>
+                    <!-- Fő égtáj vonalak (É, K, D, Ny - 4 db) -->
+                    <circle cx="50" cy="50" r="37" fill="none" stroke="#f8fafc" stroke-width="8" stroke-dasharray="2.2 55.92" transform="rotate(-90 50 50)"/>
+
+                    <!-- Égtájak (É, K, D, Ny) -->
+                    <text x="50" y="25" fill="#f8fafc" font-size="11" font-weight="800" text-anchor="middle">É</text>
+                    <text x="77" y="54" fill="#f8fafc" font-size="11" font-weight="800" text-anchor="middle">K</text>
+                    <text x="50" y="83" fill="#f8fafc" font-size="11" font-weight="800" text-anchor="middle">D</text>
+                    <text x="23" y="54" fill="#f8fafc" font-size="11" font-weight="800" text-anchor="middle">Ny</text>
+
+                    <!-- Középső fokszám kijelzés -->
+                    <text id="compass-center-deg" x="50" y="54" fill="#f8fafc" font-size="13" font-weight="800" text-anchor="middle">--°</text>
+
+                    <!-- Forgó világoskék háromszög mutató (mint a képen) -->
+                    <g id="wind-pointer">
+                        <polygon points="43,3 57,3 50,16" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+                    </g>
+                </svg>
             </div>
             <div class="card-sub">Irány: <strong id="wind-dir-deg">--</strong>° · Fő: <strong id="dom-wind">--</strong></div>
         </div>
+
+
 
 
                   <!-- 16. Napi max széllökés -->
@@ -568,8 +582,10 @@
 
                 document.getElementById('wind-dir-deg').innerText = obs.winddir;
                 document.getElementById('wind-dir-text').innerText = getWindDirection(obs.winddir);
-                document.getElementById('wind-arrow').style.transform = `rotate(${(obs.winddir + 180) % 360}deg)`;
-
+                const pointer = document.getElementById('wind-pointer');
+                if (pointer) pointer.style.transform = `rotate(${obs.winddir}deg)`;
+                const centerDeg = document.getElementById('compass-center-deg');
+                if (centerDeg) centerDeg.textContent = `${obs.winddir}°`;
 
                 const uvVal = obs.uv || 0;
                 document.getElementById('uv').innerText = uvVal.toFixed(1);
