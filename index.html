@@ -118,12 +118,14 @@
          overflow: visible;
      }
 
-               .wind-dir-row {
+                     .wind-dir-row {
             display: flex;
             align-items: center;
             justify-content: space-between;
             width: 100%;
+            margin: -12px 0;
         }
+
                              .compass-dial {
             width: 96px;
             height: 96px;
@@ -376,8 +378,8 @@
                 <button class="hist-btn" onclick="openHistory('dir')">📈 Előzmény</button>
             </div>
             <div class="card-value wind-dir-row">
-                <span id="wind-dir-text">--</span>
-                <svg class="compass-dial" viewBox="0 0 100 100" title="Szélirány">
+                <span id="wind-dir-text" style="margin-top: -14px;">--</span>
+                    <svg class="compass-dial" viewBox="0 0 100 100" title="Szélirány">
                     <!-- Háttérkör -->
                     <circle cx="50" cy="50" r="41" fill="rgba(255, 255, 255, 0.04)" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1"/>
                     
