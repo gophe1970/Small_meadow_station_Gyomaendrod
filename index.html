@@ -1102,8 +1102,9 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
         function closeHistory() {
     document.getElementById('history-modal').style.display = 'none';
     const w31c = document.getElementById('wn31-canvas'); if (w31c) w31c.style.display = 'none';
-    document.querySelector('.range-tabs').style.display = 'flex';
     document.querySelector('.chart-wrapper').style.display = 'block';
+    document.getElementById('tab-1d').onclick = () => switchHistoryRange('1d');
+    document.getElementById('tab-7d').onclick = () => switchHistoryRange('7d');
 }
 
 
@@ -1458,34 +1459,25 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
             }).join(' ');
             svg.innerHTML = `<polyline fill="none" stroke="#f87171" stroke-width="2" points="${pts}" />`;
         }
-         function openWn31Modal() {
+                function renderWn31Range(range) {
             const modal = document.getElementById('history-modal');
-            if (!modal || wn31History.length === 0) {
-                alert('Még gyűlnek a 2. szenzor előzményadatai!');
-                return;
-            }
-            const vals = wn31History.map(x => Number(x.temperature_C));
+            const tab1d = document.getElementById('tab-1d');
+            const tab7d = document.getElementById('tab-7d');
+            tab1d.classList.toggle('active', range === '1d');
+            tab7d.classList.toggle('active', range === '7d');
+
+            const slice = (range === '1d') ? wn31History.slice(-144) : wn31History;
+            const vals = slice.map(x => Number(x.temperature_C));
             const min = Math.min(...vals);
             const max = Math.max(...vals);
             const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
 
-            document.getElementById('modal-title').innerText = '🌡️ 2. szenzor – Előzmények';
-            const statsEl = document.getElementById('modal-stats');
-            statsEl.innerHTML = `<div>Min: <strong>${min.toFixed(1)} °C</strong></div><div>Átlag: <strong>${avg.toFixed(1)} °C</strong></div><div>Max: <strong>${max.toFixed(1)} °C</strong></div>`;
-            modal.querySelector('.range-tabs').style.display = 'none';
-            modal.querySelector('.chart-wrapper').style.display = 'none';
+            document.getElementById('modal-stats').innerHTML =
+                `<div>Min: <strong>${min.toFixed(1)} °C</strong></div>` +
+                `<div>Átlag: <strong>${avg.toFixed(1)} °C</strong></div>` +
+                `<div>Max: <strong>${max.toFixed(1)} °C</strong></div>`;
 
-            let canvas = document.getElementById('wn31-canvas');
-            if (!canvas) {
-                canvas = document.createElement('canvas');
-                canvas.id = 'wn31-canvas';
-                canvas.style.width = '100%';
-                canvas.style.height = '240px';
-                statsEl.insertAdjacentElement('afterend', canvas);
-            }
-            canvas.style.display = 'block';
-            modal.style.display = 'flex';
-
+            const canvas = document.getElementById('wn31-canvas');
             const W = 660, H = 240;
             canvas.width = W;
             canvas.height = H;
@@ -1511,6 +1503,14 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
                 ctx.fillText(`${val}°`, 5, y + 4);
             }
 
+            // Kezdő és záró időpont alul
+            if (slice.length > 0) {
+                const tStart = formatLocalHu(slice[0].time).slice(5);
+                const tEnd = formatLocalHu(slice[slice.length - 1].time).slice(5);
+                ctx.fillText(tStart, padL, H - 8);
+                ctx.fillText(tEnd, W - padR - 75, H - 8);
+            }
+
             if (vals.length > 1) {
                 ctx.strokeStyle = '#f87171';
                 ctx.lineWidth = 2.5;
@@ -1522,16 +1522,47 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
                 });
                 ctx.stroke();
 
-                ctx.fillStyle = '#f87171';
-                vals.forEach((v, i) => {
-                    const x = padL + (i / (vals.length - 1)) * plotW;
-                    const y = padT + plotH - ((v - min) / span) * plotH;
-                    ctx.beginPath();
-                    ctx.arc(x, y, 3.5, 0, Math.PI * 2);
-                    ctx.fill();
-                });
+                if (vals.length <= 150) {
+                    ctx.fillStyle = '#f87171';
+                    vals.forEach((v, i) => {
+                        const x = padL + (i / (vals.length - 1)) * plotW;
+                        const y = padT + plotH - ((v - min) / span) * plotH;
+                        ctx.beginPath();
+                        ctx.arc(x, y, 3, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                }
             }
         }
+
+        function openWn31Modal() {
+            const modal = document.getElementById('history-modal');
+            if (!modal || wn31History.length === 0) {
+                alert('Még gyűlnek a 2. szenzor előzményadatai!');
+                return;
+            }
+            document.getElementById('modal-title').innerText = '🌡️ 2. szenzor – Előzmények';
+            modal.querySelector('.range-tabs').style.display = 'flex';
+            modal.querySelector('.chart-wrapper').style.display = 'none';
+
+            const tab1d = document.getElementById('tab-1d');
+            const tab7d = document.getElementById('tab-7d');
+            tab1d.onclick = () => renderWn31Range('1d');
+            tab7d.onclick = () => renderWn31Range('7d');
+
+            let canvas = document.getElementById('wn31-canvas');
+            if (!canvas) {
+                canvas = document.createElement('canvas');
+                canvas.id = 'wn31-canvas';
+                canvas.style.width = '100%';
+                canvas.style.height = '240px';
+                document.getElementById('modal-stats').insertAdjacentElement('afterend', canvas);
+            }
+            canvas.style.display = 'block';
+            modal.style.display = 'flex';
+            renderWn31Range('1d');
+        }
+
 
         async function fetchWn31a() {
             try {
