@@ -309,6 +309,16 @@
             <svg id="chart-temp" class="sparkline"></svg>
         </div>
 
+        <div class="card">
+            <div class="card-title">🏠 WN31A Szenzor (Csat. <span id="wn31-ch">-</span>)</div>
+            <div class="card-value"><span id="wn31-temp">--</span> °C</div>
+            <div class="card-sub">
+                Páratartalom: <strong id="wn31-hum">--</strong> %<br>
+                Frissítve: <span id="wn31-time">--</span>
+            </div>
+        </div>
+
+
                 <!-- Napi Min / Max hőmérséklet -->
         <div class="card">
             <div class="card-header-row">
@@ -650,6 +660,23 @@
         // Indításkor lekéri, majd 60 másodpercenként frissít
         fetchWeather();
         setInterval(fetchWeather, 60000);
+                async function fetchWn31a() {
+            try {
+                const res = await fetch('wn31a.json?t=' + Date.now());
+                if (!res.ok) return;
+                const d = await res.json();
+                document.getElementById('wn31-temp').innerText = Number(d.temperature_C).toFixed(1);
+                document.getElementById('wn31-hum').innerText = d.humidity;
+                document.getElementById('wn31-ch').innerText = d.channel || '-';
+                if (d.time) {
+                    const t = d.time.replace('T', ' ').substring(0, 16);
+                    document.getElementById('wn31-time').innerText = t;
+                }
+            } catch (e) {}
+        }
+        fetchWn31a();
+        setInterval(fetchWn31a, 60000);
+
                 // Napkelte, Napnyugta és Holdfázis számítása (Gyomaendrőd: 46.93, 20.82)
         function updateAstro() {
             const lat = 46.93, lon = 20.82;
