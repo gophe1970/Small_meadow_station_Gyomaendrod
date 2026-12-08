@@ -1100,8 +1100,12 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
         let currentHistoryRange = '1d';
 
         function closeHistory() {
-            document.getElementById('history-modal').style.display = 'none';
-        }
+    document.getElementById('history-modal').style.display = 'none';
+    const w31c = document.getElementById('wn31-canvas'); if (w31c) w31c.style.display = 'none';
+    document.querySelector('.range-tabs').style.display = 'flex';
+    document.querySelector('.chart-wrapper').style.display = 'block';
+}
+
 
         async function switchHistoryRange(range) {
             currentHistoryRange = range;
@@ -1187,6 +1191,8 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
             document.getElementById('tab-7d').classList.remove('active');
             document.getElementById('history-modal').style.display = 'flex';
             renderHistoryChart();
+            switchHistoryRange('1d');
+
         }
 
                 function renderHistoryChart() {
