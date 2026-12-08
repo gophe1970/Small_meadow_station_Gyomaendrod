@@ -668,10 +668,12 @@
                 document.getElementById('wn31-temp').innerText = Number(d.temperature_C).toFixed(1);
                 document.getElementById('wn31-hum').innerText = d.humidity;
                 document.getElementById('wn31-ch').innerText = d.channel || '-';
-                if (d.time) {
-                    const t = d.time.replace('T', ' ').substring(0, 16);
-                    document.getElementById('wn31-time').innerText = t;
+                                if (d.time) {
+                    const dt = new Date(d.time.replace(' ', 'T') + (d.time.includes('Z') || d.time.includes('+') ? '' : 'Z'));
+                    const pad = n => String(n).padStart(2, '0');
+                    document.getElementById('wn31-time').innerText = `${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
                 }
+
             } catch (e) {}
         }
         fetchWn31a();
