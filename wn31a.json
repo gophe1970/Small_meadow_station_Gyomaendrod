@@ -1,7 +1,1 @@
-{
-  "time": "2026-12-08T17:04:11",
-  "channel": 2,
-  "temperature_C": 2.1,
-  "humidity": 70,
-  "battery_ok": 1
-}
+{"time": "2026-12-08T17:09:20", "channel": 2, "temperature_C": 1.5, "humidity": 72, "battery_ok": 1, "history": [{"time": "2026-12-08T17:09:20", "temperature_C": 1.5, "humidity": 72}]}
