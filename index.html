@@ -309,14 +309,19 @@
             <svg id="chart-temp" class="sparkline"></svg>
         </div>
 
-        <div class="card">
-            <div class="card-title">🏠 WN31A Szenzor (Csat. <span id="wn31-ch">-</span>)</div>
-            <div class="card-value"><span id="wn31-temp">--</span> °C</div>
+               <div class="card">
+            <div class="card-header-row">
+                <div class="card-title">🌡️ 2. szenzor</div>
+                <button class="hist-btn" onclick="openWn31Modal()">📈 Előzmény</button>
+            </div>
+            <div class="card-value"><span id="wn31-temp">--</span> °C<span id="wn31-trend" class="trend"></span></div>
             <div class="card-sub">
                 Páratartalom: <strong id="wn31-hum">--</strong> %<br>
                 Frissítve: <span id="wn31-time">--</span>
             </div>
+            <svg id="wn31-sparkline" class="sparkline" viewBox="0 0 200 36" preserveAspectRatio="none"></svg>
         </div>
+
 
 
                 <!-- Napi Min / Max hőmérséklet -->
@@ -1424,6 +1429,95 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
 
         drawWeeklyMinMaxChart();
         setInterval(drawWeeklyMinMaxChart, 1800000);
+        let wn31History = [];
+
+        function formatLocalHu(timeStr) {
+            if (!timeStr) return '--';
+            const dt = new Date(timeStr.replace(' ', 'T') + (timeStr.includes('Z') || timeStr.includes('+') ? '' : 'Z'));
+            const pad = n => String(n).padStart(2, '0');
+            return `${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+        }
+
+        function drawWn31Sparkline(arr) {
+            const svg = document.getElementById('wn31-sparkline');
+            if (!svg || arr.length < 2) return;
+            const vals = arr.map(x => Number(x.temperature_C));
+            const min = Math.min(...vals), max = Math.max(...vals);
+            const span = (max - min) || 1;
+            const pts = vals.map((v, i) => {
+                const x = (i / (vals.length - 1)) * 200;
+                const y = 32 - ((v - min) / span) * 28;
+                return `${x.toFixed(1)},${y.toFixed(1)}`;
+            }).join(' ');
+            svg.innerHTML = `<polyline fill="none" stroke="#f87171" stroke-width="2" points="${pts}" />`;
+        }
+
+        function openWn31Modal() {
+            const modal = document.getElementById('history-modal') || document.querySelector('.modal-overlay');
+            if (!modal || wn31History.length === 0) {
+                alert('Még gyűlnek a 2. szenzor előzményadatai!');
+                return;
+            }
+            const vals = wn31History.map(x => Number(x.temperature_C));
+            const min = Math.min(...vals).toFixed(1);
+            const max = Math.max(...vals).toFixed(1);
+            const avg = (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1);
+
+            const titleEl = modal.querySelector('h2');
+            if (titleEl) titleEl.innerText = '🌡️ 2. szenzor – Előzmények';
+            const statsEl = modal.querySelector('.modal-stats');
+            if (statsEl) statsEl.innerHTML = `<div>Min: <strong>${min} °C</strong></div><div>Átlag: <strong>${avg} °C</strong></div><div>Max: <strong>${max} °C</strong></div>`;
+            const tabsEl = modal.querySelector('.range-tabs');
+            if (tabsEl) tabsEl.style.display = 'none';
+
+            modal.style.display = 'flex';
+            const canvas = document.getElementById('modal-chart');
+            if (canvas) {
+                const ctx = canvas.getContext('2d');
+                canvas.width = canvas.offsetWidth;
+                canvas.height = 240;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                if (vals.length > 1) {
+                    const span = (Number(max) - Number(min)) || 1;
+                    ctx.strokeStyle = '#f87171';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    vals.forEach((v, i) => {
+                        const x = 15 + (i / (vals.length - 1)) * (canvas.width - 30);
+                        const y = (canvas.height - 20) - ((v - Number(min)) / span) * (canvas.height - 40);
+                        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                    });
+                    ctx.stroke();
+                }
+            }
+        }
+
+        async function fetchWn31a() {
+            try {
+                const res = await fetch('wn31a.json?t=' + Date.now());
+                if (!res.ok) return;
+                const d = await res.json();
+                const curr = Number(d.temperature_C);
+                document.getElementById('wn31-temp').innerText = curr.toFixed(1);
+                document.getElementById('wn31-hum').innerText = d.humidity;
+                document.getElementById('wn31-time').innerText = formatLocalHu(d.time);
+
+                if (Array.isArray(d.history) && d.history.length > 0) {
+                    wn31History = d.history;
+                    drawWn31Sparkline(wn31History);
+                    if (wn31History.length >= 2) {
+                        const prev = Number(wn31History[wn31History.length - 2].temperature_C);
+                        const tr = document.getElementById('wn31-trend');
+                        if (curr > prev + 0.1) { tr.innerText = '↗'; tr.className = 'trend trend-up'; }
+                        else if (curr < prev - 0.1) { tr.innerText = '↘'; tr.className = 'trend trend-down'; }
+                        else { tr.innerText = '→'; tr.className = 'trend trend-steady'; }
+                    }
+                }
+            } catch (e) {}
+        }
+        fetchWn31a();
+        setInterval(fetchWn31a, 60000);
+
 
 
 
