@@ -309,21 +309,6 @@
             <svg id="chart-temp" class="sparkline"></svg>
         </div>
 
-               <div class="card">
-            <div class="card-header-row">
-                <div class="card-title">🌡️ 2. szenzor</div>
-                <button class="hist-btn" onclick="openWn31Modal()">📈 Előzmény</button>
-            </div>
-            <div class="card-value"><span id="wn31-temp">--</span> °C<span id="wn31-trend" class="trend"></span></div>
-            <div class="card-sub">
-                Páratartalom: <strong id="wn31-hum">--</strong> %<br>
-                Frissítve: <span id="wn31-time">--</span>
-            </div>
-            <svg id="wn31-sparkline" class="sparkline" viewBox="0 0 200 36" preserveAspectRatio="none"></svg>
-        </div>
-
-
-
                 <!-- Napi Min / Max hőmérséklet -->
         <div class="card">
             <div class="card-header-row">
@@ -549,8 +534,8 @@
             return "Extrém";
         }
 
-                async function fetchWeather() {
-            const url =`https://api.weather.com/v2/pws/observations/current?stationId=${STATION_ID}&format=json&units=m&apiKey=${API_KEY}`;
+        async function fetchWeather() {
+            const url = `https://api.weather.com/v2/pws/observations/current?stationId=${STATION_ID}&format=json&units=e&apiKey=${API_KEY}`;
             const errorBox = document.getElementById('error-msg');
 
             try {
@@ -560,7 +545,7 @@
                 }
                 const data = await response.json();
                 const obs = data.observations[0];
-                const met = obs.metric;
+                                const imp = obs.imperial;
 
                 errorBox.style.display = 'none';
 
@@ -568,16 +553,16 @@
                 document.getElementById('location-name').innerText = `${obs.neighborhood || obs.stationID} (${obs.stationID})`;
                 document.getElementById('obs-time').innerText = obs.obsTimeLocal;
 
-                // Közvetlen metrikus adatok (nincs kézi Fahrenheit átváltás!)
-                const tempC = met.temp;
-                const windChillC = met.windChill;
-                const heatIndexC = met.heatIndex;
-                const dewptC = met.dewpt;
-                const pressureHpa = met.pressure;
-                const windKmh = met.windSpeed;
-                const gustKmh = met.windGust;
-                const precipTotalMm = met.precipTotal;
-                const precipRateMm = met.precipRate;
+                // Átváltás metrikusra (tizedesjegy-pontos!)
+                const tempC = (imp.temp - 32) * 5 / 9;
+                const windChillC = (imp.windChill - 32) * 5 / 9;
+                const heatIndexC = (imp.heatIndex - 32) * 5 / 9;
+                const dewptC = (imp.dewpt - 32) * 5 / 9;
+                const pressureHpa = imp.pressure * 33.86389;
+                const windKmh = imp.windSpeed * 1.60934;
+                const gustKmh = imp.windGust * 1.60934;
+                const precipTotalMm = imp.precipTotal * 25.4;
+                const precipRateMm = imp.precipRate * 25.4;
 
                 document.getElementById('temp').innerText = tempC.toFixed(1);
                 const feelsLike = tempC <= 10 ? windChillC : heatIndexC;
@@ -665,25 +650,6 @@
         // Indításkor lekéri, majd 60 másodpercenként frissít
         fetchWeather();
         setInterval(fetchWeather, 60000);
-                async function fetchWn31a() {
-            try {
-                const res = await fetch('wn31a.json?t=' + Date.now());
-                if (!res.ok) return;
-                const d = await res.json();
-                document.getElementById('wn31-temp').innerText = Number(d.temperature_C).toFixed(1);
-                document.getElementById('wn31-hum').innerText = d.humidity;
-                document.getElementById('wn31-ch').innerText = d.channel || '-';
-                                if (d.time) {
-                    const dt = new Date(d.time.replace(' ', 'T') + (d.time.includes('Z') || d.time.includes('+') ? '' : 'Z'));
-                    const pad = n => String(n).padStart(2, '0');
-                    document.getElementById('wn31-time').innerText = `${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
-                }
-
-            } catch (e) {}
-        }
-        fetchWn31a();
-        setInterval(fetchWn31a, 60000);
-
                 // Napkelte, Napnyugta és Holdfázis számítása (Gyomaendrőd: 46.93, 20.82)
         function updateAstro() {
             const lat = 46.93, lon = 20.82;
@@ -1100,13 +1066,8 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
         let currentHistoryRange = '1d';
 
         function closeHistory() {
-    document.getElementById('history-modal').style.display = 'none';
-    const w31c = document.getElementById('wn31-canvas'); if (w31c) w31c.style.display = 'none';
-    document.querySelector('.chart-wrapper').style.display = 'block';
-    document.getElementById('tab-1d').onclick = () => switchHistoryRange('1d');
-    document.getElementById('tab-7d').onclick = () => switchHistoryRange('7d');
-}
-
+            document.getElementById('history-modal').style.display = 'none';
+        }
 
         async function switchHistoryRange(range) {
             currentHistoryRange = range;
@@ -1185,17 +1146,14 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
 
         }
 
-       function openHistory(type) {
-    currentHistoryType = type;
-    currentHistoryRange = '1d';
-    document.getElementById('tab-1d').classList.add('active');
-    document.getElementById('tab-7d').classList.remove('active');
-    document.getElementById('history-modal').style.display = 'flex';
-    setTimeout(() => {
-        switchHistoryRange('1d');
-    }, 30);
-}
-
+        function openHistory(type) {
+            currentHistoryType = type;
+            currentHistoryRange = '1d';
+            document.getElementById('tab-1d').classList.add('active');
+            document.getElementById('tab-7d').classList.remove('active');
+            document.getElementById('history-modal').style.display = 'flex';
+            renderHistoryChart();
+        }
 
                 function renderHistoryChart() {
             const sourceList = (currentHistoryRange === '7d') ? weeklyObservations : dailyObservations;
@@ -1437,159 +1395,6 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
 
         drawWeeklyMinMaxChart();
         setInterval(drawWeeklyMinMaxChart, 1800000);
-        let wn31History = [];
-
-        function formatLocalHu(timeStr) {
-            if (!timeStr) return '--';
-            const dt = new Date(timeStr.replace(' ', 'T') + (timeStr.includes('Z') || timeStr.includes('+') ? '' : 'Z'));
-            const pad = n => String(n).padStart(2, '0');
-            return `${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
-        }
-
-        function drawWn31Sparkline(arr) {
-            const svg = document.getElementById('wn31-sparkline');
-            if (!svg || arr.length < 2) return;
-            const vals = arr.map(x => Number(x.temperature_C));
-            const min = Math.min(...vals), max = Math.max(...vals);
-            const span = (max - min) || 1;
-            const pts = vals.map((v, i) => {
-                const x = (i / (vals.length - 1)) * 200;
-                const y = 32 - ((v - min) / span) * 28;
-                return `${x.toFixed(1)},${y.toFixed(1)}`;
-            }).join(' ');
-            svg.innerHTML = `<polyline fill="none" stroke="#f87171" stroke-width="2" points="${pts}" />`;
-        }
-                function renderWn31Range(range) {
-            const modal = document.getElementById('history-modal');
-            const tab1d = document.getElementById('tab-1d');
-            const tab7d = document.getElementById('tab-7d');
-            tab1d.classList.toggle('active', range === '1d');
-            tab7d.classList.toggle('active', range === '7d');
-
-            const slice = (range === '1d') ? wn31History.slice(-144) : wn31History;
-            const vals = slice.map(x => Number(x.temperature_C));
-            const min = Math.min(...vals);
-            const max = Math.max(...vals);
-            const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-
-            document.getElementById('modal-stats').innerHTML =
-                `<div>Min: <strong>${min.toFixed(1)} °C</strong></div>` +
-                `<div>Átlag: <strong>${avg.toFixed(1)} °C</strong></div>` +
-                `<div>Max: <strong>${max.toFixed(1)} °C</strong></div>`;
-
-            const canvas = document.getElementById('wn31-canvas');
-            const W = 660, H = 240;
-            canvas.width = W;
-            canvas.height = H;
-            const ctx = canvas.getContext('2d');
-            ctx.clearRect(0, 0, W, H);
-
-            const padL = 45, padR = 20, padT = 20, padB = 30;
-            const plotW = W - padL - padR;
-            const plotH = H - padT - padB;
-            const span = (max - min) || 1;
-
-            ctx.strokeStyle = '#334155';
-            ctx.fillStyle = '#94a3b8';
-            ctx.font = '12px sans-serif';
-            ctx.lineWidth = 1;
-            for (let g = 0; g <= 4; g++) {
-                const y = padT + (g / 4) * plotH;
-                const val = (max - (g / 4) * span).toFixed(1);
-                ctx.beginPath();
-                ctx.moveTo(padL, y);
-                ctx.lineTo(W - padR, y);
-                ctx.stroke();
-                ctx.fillText(`${val}°`, 5, y + 4);
-            }
-
-            // Kezdő és záró időpont alul
-            if (slice.length > 0) {
-                const tStart = formatLocalHu(slice[0].time).slice(5);
-                const tEnd = formatLocalHu(slice[slice.length - 1].time).slice(5);
-                ctx.fillText(tStart, padL, H - 8);
-                ctx.fillText(tEnd, W - padR - 75, H - 8);
-            }
-
-            if (vals.length > 1) {
-                ctx.strokeStyle = '#f87171';
-                ctx.lineWidth = 2.5;
-                ctx.beginPath();
-                vals.forEach((v, i) => {
-                    const x = padL + (i / (vals.length - 1)) * plotW;
-                    const y = padT + plotH - ((v - min) / span) * plotH;
-                    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-                });
-                ctx.stroke();
-
-                if (vals.length <= 150) {
-                    ctx.fillStyle = '#f87171';
-                    vals.forEach((v, i) => {
-                        const x = padL + (i / (vals.length - 1)) * plotW;
-                        const y = padT + plotH - ((v - min) / span) * plotH;
-                        ctx.beginPath();
-                        ctx.arc(x, y, 3, 0, Math.PI * 2);
-                        ctx.fill();
-                    });
-                }
-            }
-        }
-
-        function openWn31Modal() {
-            const modal = document.getElementById('history-modal');
-            if (!modal || wn31History.length === 0) {
-                alert('Még gyűlnek a 2. szenzor előzményadatai!');
-                return;
-            }
-            document.getElementById('modal-title').innerText = '🌡️ 2. szenzor – Előzmények';
-            modal.querySelector('.range-tabs').style.display = 'flex';
-            modal.querySelector('.chart-wrapper').style.display = 'none';
-
-            const tab1d = document.getElementById('tab-1d');
-            const tab7d = document.getElementById('tab-7d');
-            tab1d.onclick = () => renderWn31Range('1d');
-            tab7d.onclick = () => renderWn31Range('7d');
-
-            let canvas = document.getElementById('wn31-canvas');
-            if (!canvas) {
-                canvas = document.createElement('canvas');
-                canvas.id = 'wn31-canvas';
-                canvas.style.width = '100%';
-                canvas.style.height = '240px';
-                document.getElementById('modal-stats').insertAdjacentElement('afterend', canvas);
-            }
-            canvas.style.display = 'block';
-            modal.style.display = 'flex';
-            renderWn31Range('1d');
-        }
-
-
-        async function fetchWn31a() {
-            try {
-                const res = await fetch('wn31a.json?t=' + Date.now());
-                if (!res.ok) return;
-                const d = await res.json();
-                const curr = Number(d.temperature_C);
-                document.getElementById('wn31-temp').innerText = curr.toFixed(1);
-                document.getElementById('wn31-hum').innerText = d.humidity;
-                document.getElementById('wn31-time').innerText = formatLocalHu(d.time);
-
-                if (Array.isArray(d.history) && d.history.length > 0) {
-                    wn31History = d.history;
-                    drawWn31Sparkline(wn31History);
-                    if (wn31History.length >= 2) {
-                        const prev = Number(wn31History[wn31History.length - 2].temperature_C);
-                        const tr = document.getElementById('wn31-trend');
-                        if (curr > prev + 0.1) { tr.innerText = '↗'; tr.className = 'trend trend-up'; }
-                        else if (curr < prev - 0.1) { tr.innerText = '↘'; tr.className = 'trend trend-down'; }
-                        else { tr.innerText = '→'; tr.className = 'trend trend-steady'; }
-                    }
-                }
-            } catch (e) {}
-        }
-        fetchWn31a();
-        setInterval(fetchWn31a, 60000);
-
 
 
 
