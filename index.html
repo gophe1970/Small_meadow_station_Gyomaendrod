@@ -1451,79 +1451,49 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
             }).join(' ');
             svg.innerHTML = `<polyline fill="none" stroke="#f87171" stroke-width="2" points="${pts}" />`;
         }
-
-               function openWn31Modal() {
+ function openWn31Modal() {
             const modal = document.getElementById('history-modal') || document.querySelector('.modal-overlay');
             if (!modal || wn31History.length === 0) {
                 alert('Még gyűlnek a 2. szenzor előzményadatai!');
                 return;
             }
             const vals = wn31History.map(x => Number(x.temperature_C));
-            const min = Math.min(...vals);
-            const max = Math.max(...vals);
-            const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+            const min = Math.min(...vals).toFixed(1);
+            const max = Math.max(...vals).toFixed(1);
+            const avg = (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1);
 
             const titleEl = modal.querySelector('h2');
             if (titleEl) titleEl.innerText = '🌡️ 2. szenzor – Előzmények';
             const statsEl = modal.querySelector('.modal-stats');
-            if (statsEl) statsEl.innerHTML = `<div>Min: <strong>${min.toFixed(1)} °C</strong></div><div>Átlag: <strong>${avg.toFixed(1)} °C</strong></div><div>Max: <strong>${max.toFixed(1)} °C</strong></div>`;
+            if (statsEl) statsEl.innerHTML = `<div>Min: <strong>${min} °C</strong></div><div>Átlag: <strong>${avg} °C</strong></div><div>Max: <strong>${max} °C</strong></div>`;
             const tabsEl = modal.querySelector('.range-tabs');
             if (tabsEl) tabsEl.style.display = 'none';
+const w31c = document.getElementById('wn31-canvas'); if (w31c) w31c.style.display = 'none';
+document.querySelector('.range-tabs').style.display = 'flex';
+document.querySelector('.chart-wrapper').style.display = 'block';
 
             modal.style.display = 'flex';
-
             const canvas = document.getElementById('modal-chart');
             if (canvas) {
-                const W = 660, H = 240;
-                canvas.width = W;
-                canvas.height = H;
                 const ctx = canvas.getContext('2d');
-                ctx.clearRect(0, 0, W, H);
-
-                const padL = 45, padR = 20, padT = 20, padB = 30;
-                const plotW = W - padL - padR;
-                const plotH = H - padT - padB;
-                const span = (max - min) || 1;
-
-                // Rácsvonalak és °C értékek
-                ctx.strokeStyle = '#334155';
-                ctx.fillStyle = '#94a3b8';
-                ctx.font = '12px sans-serif';
-                ctx.lineWidth = 1;
-                for (let g = 0; g <= 4; g++) {
-                    const y = padT + (g / 4) * plotH;
-                    const val = (max - (g / 4) * span).toFixed(1);
-                    ctx.beginPath();
-                    ctx.moveTo(padL, y);
-                    ctx.lineTo(W - padR, y);
-                    ctx.stroke();
-                    ctx.fillText(`${val}°`, 5, y + 4);
-                }
-
-                // Piros hőmérséklet-görbe
+                canvas.width = canvas.offsetWidth;
+                canvas.height = 240;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
                 if (vals.length > 1) {
+                    const span = (Number(max) - Number(min)) || 1;
                     ctx.strokeStyle = '#f87171';
                     ctx.lineWidth = 2.5;
                     ctx.beginPath();
                     vals.forEach((v, i) => {
-                        const x = padL + (i / (vals.length - 1)) * plotW;
-                        const y = padT + plotH - ((v - min) / span) * plotH;
+                        const x = 15 + (i / (vals.length - 1)) * (canvas.width - 30);
+                        const y = (canvas.height - 20) - ((v - Number(min)) / span) * (canvas.height - 40);
                         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
                     });
                     ctx.stroke();
-
-                    // Adatpontok pöttyökkel
-                    ctx.fillStyle = '#f87171';
-                    vals.forEach((v, i) => {
-                        const x = padL + (i / (vals.length - 1)) * plotW;
-                        const y = padT + plotH - ((v - min) / span) * plotH;
-                        ctx.beginPath();
-                        ctx.arc(x, y, 3.5, 0, Math.PI * 2);
-                        ctx.fill();
-                    });
                 }
             }
         }
+       
 
         async function fetchWn31a() {
             try {
