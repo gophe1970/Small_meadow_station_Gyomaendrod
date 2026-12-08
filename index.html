@@ -549,8 +549,8 @@
             return "Extrém";
         }
 
-        async function fetchWeather() {
-            const url = `https://api.weather.com/v2/pws/observations/current?stationId=${STATION_ID}&format=json&units=e&apiKey=${API_KEY}`;
+                async function fetchWeather() {
+            const url =`https://api.weather.com/v2/pws/observations/current?stationId=${STATION_ID}&format=json&units=m&apiKey=${API_KEY}`;
             const errorBox = document.getElementById('error-msg');
 
             try {
@@ -560,7 +560,7 @@
                 }
                 const data = await response.json();
                 const obs = data.observations[0];
-                                const imp = obs.imperial;
+                const met = obs.metric;
 
                 errorBox.style.display = 'none';
 
@@ -568,16 +568,16 @@
                 document.getElementById('location-name').innerText = `${obs.neighborhood || obs.stationID} (${obs.stationID})`;
                 document.getElementById('obs-time').innerText = obs.obsTimeLocal;
 
-                // Átváltás metrikusra (tizedesjegy-pontos!)
-                const tempC = (imp.temp - 32) * 5 / 9;
-                const windChillC = (imp.windChill - 32) * 5 / 9;
-                const heatIndexC = (imp.heatIndex - 32) * 5 / 9;
-                const dewptC = (imp.dewpt - 32) * 5 / 9;
-                const pressureHpa = imp.pressure * 33.86389;
-                const windKmh = imp.windSpeed * 1.60934;
-                const gustKmh = imp.windGust * 1.60934;
-                const precipTotalMm = imp.precipTotal * 25.4;
-                const precipRateMm = imp.precipRate * 25.4;
+                // Közvetlen metrikus adatok (nincs kézi Fahrenheit átváltás!)
+                const tempC = met.temp;
+                const windChillC = met.windChill;
+                const heatIndexC = met.heatIndex;
+                const dewptC = met.dewpt;
+                const pressureHpa = met.pressure;
+                const windKmh = met.windSpeed;
+                const gustKmh = met.windGust;
+                const precipTotalMm = met.precipTotal;
+                const precipRateMm = met.precipRate;
 
                 document.getElementById('temp').innerText = tempC.toFixed(1);
                 const feelsLike = tempC <= 10 ? windChillC : heatIndexC;
