@@ -562,8 +562,17 @@
                 const windKmh = imp.windSpeed * 1.60934;
                 const gustKmh = imp.windGust * 1.60934;
                 const precipTotalMm = imp.precipTotal * 25.4;
-                const precipRateMm = imp.precipRate * 25.4;
+                window.liveTodayRain = precipTotalMm || 0;
+                if (typeof window.baseMonthRain === 'number') {
+                    const isRainToday = window.liveTodayRain >= 0.2 ? 1 : 0;
+                    document.getElementById('monthly-rain').innerText = (window.baseMonthRain + window.liveTodayRain).toFixed(1);
+                    document.getElementById('yearly-rain').innerText = (window.baseYearRain + window.liveTodayRain).toFixed(1);
+                    document.getElementById('rainy-days').innerText = window.baseMonthRainyDays + isRainToday;
+                    document.getElementById('yearly-rainy-days').innerText = window.baseYearRainyDays + isRainToday;
+                }
 
+                window.liveTodayRain = precipTotalMm;                
+                const precipRateMm = imp.precipRate * 25.4;
                 document.getElementById('temp').innerText = tempC.toFixed(1);
                 const feelsLike = tempC <= 10 ? windChillC : heatIndexC;
                 document.getElementById('feels-like').innerText = feelsLike.toFixed(1);
@@ -951,27 +960,27 @@ document.getElementById('dom-wind').innerText = topDir;
                           
 
                             // Csapadék összegzése
-                           if (typeof day.metric.precipTotal === 'number') {
-    totalYearRain += day.metric.precipTotal;
-monthlyTotals[month - 1] += day.metric.precipTotal;
+                           const todayStr = now.toISOString().slice(0, 10);
+const itemDateStr = day.obsTimeLocal ? day.obsTimeLocal.slice(0, 10) : "";
 
+if (typeof day.metric.precipTotal === 'number' && itemDateStr !== todayStr) {
+    totalYearRain += day.metric.precipTotal;
+    monthlyTotals[month - 1] += day.metric.precipTotal;
     if (day.metric.precipTotal >= 0.2) {
         yearRainyDaysCount++;
     }
     if (month === currentMonth) {
         totalMonthRain += day.metric.precipTotal;
-if (day.obsTimeLocal) {
-    const dayNum = parseInt(day.obsTimeLocal.slice(8, 10), 10);
-    if (dayNum >= 1 && dayNum <= daysInCurrentMonth) {
-        dailyMonthTotals[dayNum - 1] = day.metric.precipTotal;
-    }
-}
-
         if (day.metric.precipTotal >= 0.2) {
             rainyDaysCount++;
         }
+        const dayNum = parseInt(itemDateStr.slice(8, 10), 10);
+        if (dayNum >= 1 && dayNum <= daysInCurrentMonth) {
+            dailyMonthTotals[dayNum - 1] = day.metric.precipTotal;
+        }
     }
 }
+
 
                             // Éves Min / Max hőmérséklet és dátum keresése
 const dateStr = day.obsTimeLocal ? day.obsTimeLocal.slice(5, 10).replace('-', '.') + '.' : '';
@@ -996,6 +1005,21 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
 
             document.getElementById('yearly-rain').innerText = totalYearRain.toFixed(1);
             document.getElementById('yearly-rainy-days').innerText = yearRainyDaysCount;
+            window.baseYearRain = totalYearRain;
+            window.baseMonthRain = totalMonthRain;
+            window.baseYearRainyDays = yearRainyDaysCount;
+            window.baseMonthRainyDays = rainyDaysCount;
+
+            const todayLive = window.liveTodayRain || 0;
+            totalYearRain += todayLive;
+            totalMonthRain += todayLive;
+            monthlyTotals[currentMonth - 1] += todayLive;
+            dailyMonthTotals[now.getDate() - 1] = todayLive;
+            if (todayLive >= 0.2) {
+                yearRainyDaysCount++;
+                rainyDaysCount++;
+            }
+
             // 12 hónapos csapadék oszlopdiagram kirajzolása
             const svg = document.getElementById('chart-yearly-rain');
             if (svg) {
@@ -1042,7 +1066,7 @@ if (typeof day.metric.tempHigh === 'number' && day.metric.tempHigh > yearMaxTemp
                 svgMonth.setAttribute('preserveAspectRatio', 'none');
                 svgMonth.innerHTML = dayBars;
             }
-
+                
 
             document.getElementById('monthly-rain').innerText = totalMonthRain.toFixed(1);
             document.getElementById('rainy-days').innerText = rainyDaysCount;
