@@ -886,6 +886,80 @@
                 <line id="hover-line" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3" style="display:none;"/>
                 <circle id="hover-dot" cx="0" cy="0" r="4.5" fill="${cfg.color}" stroke="#0f172a" stroke-width="2" style="display:none;"/>
             `;
+                       const ns = svg.namespaceURI;
+            const hoverLine = document.createElementNS(ns, "line");
+            hoverLine.setAttribute("y1", padT);
+            hoverLine.setAttribute("y2", padT + plotH);
+            hoverLine.setAttribute("stroke", "#94a3b8");
+            hoverLine.setAttribute("stroke-width", "1.5");
+            hoverLine.setAttribute("stroke-dasharray", "3");
+            hoverLine.style.display = "none";
+            svg.appendChild(hoverLine);
+
+            const hoverDot = document.createElementNS(ns, "circle");
+            hoverDot.setAttribute("r", "5");
+            hoverDot.setAttribute("fill", cfg.color);
+            hoverDot.setAttribute("stroke", "#0f172a");
+            hoverDot.setAttribute("stroke-width", "2");
+            hoverDot.style.display = "none";
+            svg.appendChild(hoverDot);
+
+            const modalBox = document.querySelector(".modal-box");
+            modalBox.style.position = "relative";
+            let tooltip = document.getElementById("chart-tooltip");
+            if (!tooltip) {
+                tooltip = document.createElement("div");
+                tooltip.id = "chart-tooltip";
+                modalBox.appendChild(tooltip);
+            }
+            tooltip.style.cssText = "display:none; position:absolute; top:115px; background:#0f172a; border:1px solid #38bdf8; color:#f8fafc; padding:5px 10px; border-radius:8px; font-size:0.85rem; font-weight:600; pointer-events:none; white-space:nowrap; box-shadow:0 4px 12px rgba(0,0,0,0.5); z-index:9999;";
+
+            function handleMove(clientX, clientY) {
+                const rect = svg.getBoundingClientRect();
+                if (!rect.width || coords.length === 0) return;
+
+                if (clientY < rect.top || clientY > rect.bottom || clientX < rect.left || clientX > rect.right) {
+                    hoverLine.style.display = "none";
+                    hoverDot.style.display = "none";
+                    tooltip.style.display = "none";
+                    return;
+                }
+
+                const svgX = ((clientX - rect.left) / rect.width) * w;
+                const clampedX = Math.max(padL, Math.min(padL + plotW, svgX));
+                const ratio = (clampedX - padL) / plotW;
+                const idx = Math.round(ratio * (coords.length - 1));
+                const pt = coords[idx];
+                if (!pt) return;
+
+                hoverLine.setAttribute("x1", pt.x.toFixed(1));
+                hoverLine.setAttribute("x2", pt.x.toFixed(1));
+                hoverLine.style.display = "block";
+
+                hoverDot.setAttribute("cx", pt.x.toFixed(1));
+                hoverDot.setAttribute("cy", pt.y.toFixed(1));
+                hoverDot.style.display = "block";
+
+                tooltip.innerText = `${pt.time}  ·  ${pt.val.toFixed(1)} ${cfg.unit}`;
+                tooltip.style.display = "block";
+
+                const pct = (pt.x / w) * 100;
+                if (pct > 70) { tooltip.style.left = "auto"; tooltip.style.right = "25px"; }
+                else if (pct < 20) { tooltip.style.right = "auto"; tooltip.style.left = "25px"; }
+                else { tooltip.style.right = "auto"; tooltip.style.left = `calc(${pct}% - 45px)`; }
+            }
+
+            modalBox.onmousemove = (e) => handleMove(e.clientX, e.clientY);
+            modalBox.ontouchmove = (e) => {
+                if (e.touches && e.touches.length > 0) handleMove(e.touches[0].clientX, e.touches[0].clientY);
+            };
+            modalBox.onmouseleave = () => {
+                hoverLine.style.display = "none";
+                hoverDot.style.display = "none";
+                tooltip.style.display = "none";
+            };
+        }
+
                 function closeHistory() {
             document.getElementById('history-modal').style.display = 'none';
         }
@@ -917,157 +991,18 @@
             document.getElementById('history-modal').style.display = 'flex';
             renderHistoryChart();
         }
-
-        function renderHistoryChart() {
-            const sourceList = (currentHistoryRange === '7d') ? weeklyObservations : dailyObservations;
-            if (!sourceList || sourceList.length === 0) {
-                document.getElementById('modal-stats').innerHTML = `<div>Nincs elérhető adat ehhez az időszakhoz.</div>`;
-                document.getElementById('modal-chart').innerHTML = "";
-                return;
-            }
-
-            const rangeLabel = (currentHistoryRange === '7d') ? "7 napos" : "Napi";
-            const configs = {
-                temp:  { title: `🌡 ${rangeLabel} hőmérséklet`, unit: "°C", color: "#f87171", getVal: i => i.metric.tempAvg },
-                range: { title: `📊 ${rangeLabel} hőmérséklet és hőingás`, unit: "°C", color: "#fb923c", getVal: i => i.metric.tempAvg },
-                rain:  { title: `☔ ${rangeLabel} csapadék`, unit: "mm", color: "#60a5fa", getVal: i => i.metric.precipTotal },
-                hum:   { title: `💧 ${rangeLabel} páratartalom`, unit: "%", color: "#38bdf8", getVal: i => i.humidityAvg },
-                press: { title: `🌀 ${rangeLabel} légnyomás`, unit: "hPa", color: "#a78bfa", getVal: i => i.metric.pressureMax },
-                wind:  { title: `🌬 ${rangeLabel} szélsebesség`, unit: "km/h", color: "#34d399", getVal: i => i.metric.windspeedAvg },
-                gust:  { title: `💨 ${rangeLabel} széllökések`, unit: "km/h", color: "#2dd4bf", getVal: i => i.metric.windgustHigh },
-                dir:   { title: `🧭 ${rangeLabel} szélirány (fok)`, unit: "°", color: "#fbbf24", getVal: i => i.winddirAvg }
-            };
-
-            const cfg = configs[currentHistoryType];
-            const validItems = sourceList.filter(i => i.metric && typeof cfg.getVal(i) === 'number');
-            const values = validItems.map(cfg.getVal);
-            const times = validItems.map(i => {
-                if (!i.obsTimeLocal) return "";
-                return (currentHistoryRange === '7d')
-                    ? i.obsTimeLocal.slice(5, 10).replace('-', '.') + ' ' + i.obsTimeLocal.slice(11, 13) + 'ó'
-                    : i.obsTimeLocal.slice(11, 16);
-            });
-
-            const minVal = Math.min(...values);
-            const maxVal = Math.max(...values);
-            const avgVal = values.reduce((a, b) => a + b, 0) / values.length;
-
-            document.getElementById('modal-title').innerText = cfg.title;
-
-            if (currentHistoryType === 'rain') {
-                let sumRain = 0;
-                if (currentHistoryRange === '7d') {
-                    const dailyMaxes = {};
-                    validItems.forEach(item => {
-                        const dayKey = item.obsTimeLocal ? item.obsTimeLocal.slice(0, 10) : "";
-                        const val = item.metric.precipTotal || 0;
-                        if (!dailyMaxes[dayKey] || val > dailyMaxes[dayKey]) dailyMaxes[dayKey] = val;
-                    });
-                    sumRain = Object.values(dailyMaxes).reduce((a, b) => a + b, 0);
-                } else {
-                    sumRain = Math.max(...values);
-                }
-                document.getElementById('modal-stats').innerHTML = `<div>Összesen: <strong>${sumRain.toFixed(1)} mm</strong></div><div>Max napi halmozott: <strong>${maxVal.toFixed(1)} mm</strong></div>`;
-            } else {
-                const rangeInfo = (currentHistoryType === 'range') ? ` (Hőingás: ${(maxVal - minVal).toFixed(1)} °C)` : "";
-                document.getElementById('modal-stats').innerHTML = `<div>Minimum: <strong>${minVal.toFixed(1)} ${cfg.unit}</strong></div><div>Átlag: <strong>${avgVal.toFixed(1)} ${cfg.unit}</strong></div><div>Maximum: <strong>${maxVal.toFixed(1)} ${cfg.unit}</strong>${rangeInfo}</div>`;
-            }
-            const svg = document.getElementById('modal-chart');
-            const w = 660, h = 220, padL = 45, padR = 15, padT = 15, padB = 30;
-            const plotW = w - padL - padR;
-            const plotH = h - padT - padB;
-            const range = (maxVal - minVal) || 1;
-
-            const coords = values.map((v, idx) => {
-                const x = padL + (idx / Math.max(1, values.length - 1)) * plotW;
-                const y = padT + plotH - ((v - minVal) / range) * plotH;
-                return { x, y, val: v, time: times[idx] || "" };
-            });
-
-            const pts = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`);
-            const linePath = `M ${pts.join(' L ')}`;
-            const areaPath = `${linePath} L ${padL + plotW},${padT + plotH} L ${padL},${padT + plotH} Z`;
-            const startTime = times.at(0) || "";
-            const midTime = times[Math.floor(times.length / 2)] || "";
-            const endTime = times.at(-1) || "";
-
-            svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-            svg.innerHTML = `
-                <defs>
-                    <linearGradient id="modalGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="${cfg.color}" stop-opacity="0.35"/>
-                        <stop offset="100%" stop-color="${cfg.color}" stop-opacity="0.0"/>
-                    </linearGradient>
-                </defs>
-                <line x1="${padL}" y1="${padT}" x2="${w - padR}" y2="${padT}" stroke="#334155" stroke-dasharray="4"/>
-                <text x="${padL - 8}" y="${padT + 4}" fill="#94a3b8" font-size="11" text-anchor="end">${maxVal.toFixed(1)}</text>
-                <line x1="${padL}" y1="${padT + plotH / 2}" x2="${w - padR}" y2="${padT + plotH / 2}" stroke="#334155" stroke-dasharray="4"/>
-                <text x="${padL - 8}" y="${padT + plotH / 2 + 4}" fill="#94a3b8" font-size="11" text-anchor="end">${((maxVal + minVal) / 2).toFixed(1)}</text>
-                <line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="#334155"/>
-                <text x="${padL - 8}" y="${padT + plotH + 4}" fill="#94a3b8" font-size="11" text-anchor="end">${minVal.toFixed(1)}</text>
-                <path d="${areaPath}" fill="url(#modalGrad)" />
-                <path d="${linePath}" fill="none" stroke="${cfg.color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-                <text x="${padL}" y="${h - 8}" fill="#94a3b8" font-size="11" text-anchor="start">${startTime}</text>
-                <text x="${padL + plotW / 2}" y="${h - 8}" fill="#94a3b8" font-size="11" text-anchor="middle">${midTime}</text>
-                <text x="${w - padR}" y="${h - 8}" fill="#94a3b8" font-size="11" text-anchor="end">${endTime}</text>
-                <line id="hover-line" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3" style="display:none;"/>
-                <circle id="hover-dot" cx="0" cy="0" r="4.5" fill="${cfg.color}" stroke="#0f172a" stroke-width="2" style="display:none;"/>
-            `;
-
-            const tooltip = document.getElementById('chart-tooltip');
-            const hoverLine = document.getElementById('hover-line');
-            const hoverDot = document.getElementById('hover-dot');
-            if (tooltip) tooltip.style.display = 'none';
-
-            function handleMove(clientX) {
-                const rect = svg.getBoundingClientRect();
-                if (!rect.width || coords.length === 0) return;
-                const svgX = ((clientX - rect.left) / rect.width) * w;
-                const clampedX = Math.max(padL, Math.min(padL + plotW, svgX));
-                const ratio = (clampedX - padL) / plotW;
-                const idx = Math.round(ratio * (coords.length - 1));
-                const pt = coords[idx];
-                if (!pt) return;
-
-                hoverLine.setAttribute('x1', pt.x.toFixed(1));
-                hoverLine.setAttribute('x2', pt.x.toFixed(1));
-                hoverLine.style.display = 'block';
-                hoverDot.setAttribute('cx', pt.x.toFixed(1));
-                hoverDot.setAttribute('cy', pt.y.toFixed(1));
-                hoverDot.style.display = 'block';
-
-                if (tooltip) {
-                    tooltip.innerText = `${pt.time}  ·  ${pt.val.toFixed(1)} ${cfg.unit}`;
-                    tooltip.style.display = 'block';
-                    const pct = (pt.x / w) * 100;
-                    if (pct > 70) { tooltip.style.left = 'auto'; tooltip.style.right = '10px'; }
-                    else if (pct < 20) { tooltip.style.right = 'auto'; tooltip.style.left = '10px'; }
-                    else { tooltip.style.right = 'auto'; tooltip.style.left = `calc(${pct}% - 55px)`; }
-                }
-            }
-
-            svg.onmousemove = (e) => handleMove(e.clientX);
-            svg.ontouchmove = (e) => { if (e.touches && e.touches.length > 0) handleMove(e.touches[0].clientX); };
-            svg.onmouseleave = () => {
-                hoverLine.style.display = 'none';
-                hoverDot.style.display = 'none';
-                if (tooltip) tooltip.style.display = 'none';
-            };
-        }
-
+         
                 async function drawWeeklyMinMaxChart() {
             const svg = document.getElementById('chart-minmax');
             if (!svg) return;
             const base = "https://" + ["api", "weather", "com"].join(".") + "/v2/pws/observations/hourly/7day";
             const url7d = `${base}?stationId=${STATION_ID}&format=json&units=m&apiKey=${API_KEY}`;
-
             try {
                 const res = await fetch(url7d);
                 if (!res.ok) return;
                 const data = await res.json();
                 const list = data.observations || [];
                 if (list.length === 0) return;
-
                 const daysMap = {};
                 list.forEach(item => {
                     if (!item.obsTimeLocal || !item.metric) return;
@@ -1075,47 +1010,33 @@
                     const low = item.metric.tempLow ?? item.metric.tempAvg;
                     const high = item.metric.tempHigh ?? item.metric.tempAvg;
                     if (typeof low !== 'number' || typeof high !== 'number') return;
-
-                    if (!daysMap[dayKey]) {
-                        daysMap[dayKey] = { min: low, max: high };
-                    } else {
+                    if (!daysMap[dayKey]) daysMap[dayKey] = { min: low, max: high };
+                    else {
                         if (low < daysMap[dayKey].min) daysMap[dayKey].min = low;
                         if (high > daysMap[dayKey].max) daysMap[dayKey].max = high;
                     }
                 });
-
                 const entries = Object.entries(daysMap).slice(-7);
                 if (entries.length === 0) return;
-
-                const allMins = entries.map(e => e[1].min);
-                const allMaxs = entries.map(e => e[1].max);
-                const globalMin = Math.min(...allMins);
-                const globalMax = Math.max(...allMaxs);
+                const globalMin = Math.min(...entries.map(e => e[1].min));
+                const globalMax = Math.max(...entries.map(e => e[1].max));
                 const range = (globalMax - globalMin) || 1;
-
-                const width = 200, height = 36, pad = 3;
-                const colW = width / entries.length;
-
+                const width = 200, height = 36, pad = 3, colW = width / entries.length;
                 let bars = `<defs><linearGradient id="minmaxGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f87171"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs>`;
-
                 entries.forEach(([dateStr, vals], idx) => {
                     const yTop = pad + ((globalMax - vals.max) / range) * (height - pad * 2);
                     const yBot = pad + ((globalMax - vals.min) / range) * (height - pad * 2);
                     const barH = Math.max(4, yBot - yTop);
-                    const x = idx * colW + colW * 0.25;
-                    const w = colW * 0.5;
-                    bars += `<rect x="${x.toFixed(1)}" y="${yTop.toFixed(1)}" width="${w.toFixed(1)}" height="${barH.toFixed(1)}" rx="3" fill="url(#minmaxGrad)"><title>${dateStr}: ${vals.min.toFixed(1)} °C / ${vals.max.toFixed(1)} °C</title></rect>`;
+                    bars += `<rect x="${(idx * colW + colW * 0.25).toFixed(1)}" y="${yTop.toFixed(1)}" width="${(colW * 0.5).toFixed(1)}" height="${barH.toFixed(1)}" rx="3" fill="url(#minmaxGrad)"><title>${dateStr}: ${vals.min.toFixed(1)} °C / ${vals.max.toFixed(1)} °C</title></rect>`;
                 });
-
                 svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
                 svg.setAttribute('preserveAspectRatio', 'none');
                 svg.innerHTML = bars;
             } catch (e) {}
         }
 
-
         drawWeeklyMinMaxChart();
-  }      setInterval(drawWeeklyMinMaxChart, 1800000);
+       setInterval(drawWeeklyMinMaxChart, 1800000);
 
     </script>
 </body>
