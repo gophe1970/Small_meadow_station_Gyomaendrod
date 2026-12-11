@@ -337,8 +337,10 @@
                 const pressHpa = imp.pressure * 33.86389;
                 const windKmh = imp.windSpeed * 1.609344;
                 const gustKmh = imp.windGust * 1.609344;
-                const precipTotalMm = imp.precipTotal * 25.4;
-                const precipRateMm = imp.precipRate * 25.4;
+                const VEVOR_SZORZO = 32.1; // 1.265-ös korrekció a beltéri kijelzőhöz
+                const precipTotalMm = imp.precipTotal * VEVOR_SZORZO;
+                const precipRateMm = imp.precipRate * VEVOR_SZORZO;
+
 
                 window.liveTodayRain = precipTotalMm || 0;
                 if (window.syncLiveRainCharts) window.syncLiveRainCharts();
@@ -635,24 +637,32 @@
                 const month = idx + 1;
 
                 data.observations.forEach(day => {
-                    if (!day.metric) return;
-                    const itemDateStr = day.obsTimeLocal ? day.obsTimeLocal.slice(0, 10) : "";
-                    const dateStr = day.obsTimeLocal ? day.obsTimeLocal.slice(5, 10).replace('-', '.') + '.' : "";
+                                if (!day.metric) return;
+                const itemDateStr = day.obsTimeLocal ? day.obsTimeLocal.slice(0, 10) : "";
+                const dateStr = day.obsTimeLocal ? day.obsTimeLocal.slice(5, 10).replace('-', '.') + '.' : "";
+                                                  if (typeof day.metric.precipTotal === 'number' && itemDateStr !== todayStr) {
+                    const evesSzorzo = itemDateStr >= "2026-12-11" ? 1.265 : 1.0;
+                    let napiEso = day.metric.precipTotal * evesSzorzo;
 
-                    if (typeof day.metric.precipTotal === 'number' && itemDateStr !== todayStr) {
-                        totalYearRain += day.metric.precipTotal;
-                        monthlyTotals[month - 1] += day.metric.precipTotal;
-                        if (day.metric.precipTotal >= 0.2) yearRainyDaysCount++;
-                        if (month === currentMonth) {
-                            totalMonthRain += day.metric.precipTotal;
-                            if (day.metric.precipTotal >= 0.2) rainyDaysCount++;
-                            const dayNum = parseInt(itemDateStr.slice(8, 10), 10);
-                            if (dayNum >= 1 && dayNum <= daysInCurrentMonth) {
-                                dailyMonthTotals[dayNum - 1] = day.metric.precipTotal;
-                            }
-                        }
+                    // 2026.10.05-i téves 332 mm-es jel levonása
+                    if (itemDateStr === "2026-10-05") {
+                        napiEso = Math.max(0, napiEso - 332);
                     }
 
+                    totalYearRain += napiEso;
+                    monthlyTotals[month - 1] += napiEso;
+                    if (napiEso >= 0.2) yearRainyDaysCount++;
+                    if (month === currentMonth) {
+                        const haviNap = day.metric.precipTotal * 1.265;
+                        totalMonthRain += haviNap;
+                        if (haviNap >= 0.2) rainyDaysCount++;
+                        const dayNum = parseInt(itemDateStr.slice(8, 10), 10);
+                        if (dayNum >= 1 && dayNum <= daysInCurrentMonth) {
+                            dailyMonthTotals[dayNum - 1] = haviNap;
+                        }
+                    }
+                }
+                 
                     if (typeof day.metric.tempLow === 'number' && day.metric.tempLow < yearMinTemp) {
                         yearMinTemp = day.metric.tempLow;
                         yearMinDate = dateStr;
@@ -802,7 +812,7 @@
             const configs = {
                 temp:  { title: `🌡 ${rangeLabel} hőmérséklet`, unit: "°C", color: "#f87171", getVal: i => i.metric.tempAvg },
                 range: { title: `📊 ${rangeLabel} hőmérséklet és hőingás`, unit: "°C", color: "#fb923c", getVal: i => i.metric.tempAvg },
-                rain:  { title: `☔ ${rangeLabel} csapadék`, unit: "mm", color: "#60a5fa", getVal: i => i.metric.precipTotal },
+                rain:  { title: `☔ ${rangeLabel} csapadék`, unit: "mm", color: "#60a5fa", getVal: i => i.metric.precipTotal * 1.265 },
                 hum:   { title: `💧 ${rangeLabel} páratartalom`, unit: "%", color: "#38bdf8", getVal: i => i.humidityAvg },
                 press: { title: `🌀 ${rangeLabel} légnyomás`, unit: "hPa", color: "#a78bfa", getVal: i => i.metric.pressureMax },
                 wind:  { title: `🌬 ${rangeLabel} szélsebesség`, unit: "km/h", color: "#34d399", getVal: i => i.metric.windspeedAvg },
@@ -832,7 +842,7 @@
                     const dailyMaxes = {};
                     validItems.forEach(item => {
                         const dayKey = item.obsTimeLocal ? item.obsTimeLocal.slice(0, 10) : "";
-                        const val = item.metric.precipTotal || 0;
+                        const val = (item.metric.precipTotal || 0) * 1.265;
                         if (!dailyMaxes[dayKey] || val > dailyMaxes[dayKey]) dailyMaxes[dayKey] = val;
                     });
                     sumRain = Object.values(dailyMaxes).reduce((a, b) => a + b, 0);
@@ -1037,6 +1047,7 @@
 
         drawWeeklyMinMaxChart();
        setInterval(drawWeeklyMinMaxChart, 1800000);
+
 
     </script>
 </body>
